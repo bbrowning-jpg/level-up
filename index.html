@@ -118,6 +118,13 @@ details p{margin:6px 0 0}
 .pro{background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}.pro b{color:var(--ok)}
 .oth{background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}.oth b{color:light-dark(#8a5a00,#ffd36b)}
 .adj{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;margin-top:8px}.adj>b{font:800 20px Outfit,sans-serif;min-width:2.4em}.adj span{font-size:14px;line-height:1.4}.adj.pos{background:color-mix(in srgb,#1a9f55 14%,transparent)}.adj.pos>b{color:light-dark(#11713a,#6fe39c)}.adj.neg{background:color-mix(in srgb,#d0342c 13%,transparent)}.adj.neg>b{color:light-dark(#a3231c,#ff9d96)}.hw{display:flex;gap:12px;align-items:baseline;padding:6px 0}.hw>b{min-width:2.6em;font:800 17px Outfit,sans-serif;color:var(--sun,#c2410c)}.hw span{flex:1}.hwh{font-size:18px;margin:0 0 6px}.card.why{border:1.5px solid color-mix(in srgb,var(--gold,#e8a400) 60%,transparent);background:color-mix(in srgb,var(--gold,#e8a400) 10%,var(--card,#fff))}
+.lvl{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;margin:14px 0 4px;color:#fff;background:linear-gradient(135deg,#f2581b,#b8320e)}.lvE{font-size:44px;line-height:1}.lvN{font:800 22px Outfit,sans-serif}.lvB{height:12px;border-radius:8px;background:rgba(255,255,255,.28);margin:8px 0 6px;overflow:hidden}.lvB i{display:block;height:100%;border-radius:8px;background:#ffd76a;transition:width .6s}.lvS{font-size:14px;opacity:.95}
+.cheer{font-weight:600;text-align:center;margin:12px 0 0}
+.wk7{display:flex;justify-content:space-between;gap:4px}.dy{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}.dy small{font-weight:600;color:var(--mute)}.dy.now small{color:var(--sun,#f2581b)}.dy.fut{opacity:.45}
+.rg{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok,#1a9f55) calc(var(--p)*1%),color-mix(in srgb,var(--pend,#e8a400) 70%,transparent) 0 calc(var(--q)*1%),var(--line,#e6ddd5) 0)}.rg span{width:28px;height:28px;border-radius:50%;background:var(--card,#fff);display:grid;place-items:center;font:700 13px Inter,sans-serif}.rg.star{background:#ffc93c}.rg.star span{background:transparent;font-size:18px}.dy.now .rg{outline:2px solid var(--sun,#f2581b);outline-offset:2px}
+.big3{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;text-align:center}.big3 b{display:block;font:800 22px Outfit,sans-serif}.big3 span{font-size:12px;color:var(--mute)}
+.sk{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#eee)}.sk:last-of-type{border-bottom:0}.sk b{font-size:14px;color:var(--mute);white-space:nowrap}.sk b.hot{color:var(--sun,#f2581b)}
+details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:600;padding:12px 14px;border:1.5px solid var(--line,#e6ddd5);border-radius:12px;list-style:none;text-align:center}details.more>summary::-webkit-details-marker{display:none}details.more[open]>summary{margin-bottom:4px}
 fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0}fieldset.qz legend{font-weight:600;padding:0 4px}label.qopt{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;padding:10px 6px;font-weight:400;font-size:16px;cursor:pointer;border-radius:10px}label.qopt:has(input:checked){background:color-mix(in srgb,var(--sun,#c2410c) 12%,transparent)}label.qopt input[type=radio]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--sun,#c2410c)}.qzok{color:light-dark(#11713a,#6fe39c);font-weight:600}ol.quiz ul{margin:4px 0 10px;padding-left:18px}
 .con{background:color-mix(in srgb,var(--no) 10%,transparent);border:1px solid color-mix(in srgb,var(--no) 35%,transparent)}.con b{color:var(--no)}
 .log{font-size:14px}.log p{margin:6px 0 0}
@@ -218,7 +225,7 @@ const LADDER=[11,9,7.5,6,5,4,3,2];
 const LEVELS=[[0,"Rookie"],[25,"Starter"],[75,"Rising"],[150,"Locked In"],[300,"Unstoppable"],[500,"Elite"],[800,"Legend"],[1200,"Icon"]];
 const STATUS=new Set(["ok","no","ask","ex"]);
 
-const S={cfg:DEF,saved:null,entries:[],reviews:{},reds:[],paid:{},me:null,parent:false,db:null,assets:null,dl:null,tab:"today",lf:"all",err:"",loaded:{},opener:null};
+const S={cfg:DEF,saved:null,entries:[],reviews:{},fb:[],reds:[],paid:{},me:null,parent:false,db:null,assets:null,dl:null,tab:"today",lf:"all",err:"",loaded:{},opener:null};
 const NEED=["config","entries","reviews","reds","paid"];
 const ready=()=>NEED.every(k=>S.loaded[k]);
 const $=s=>document.querySelector(s);
@@ -262,7 +269,7 @@ const costOf=r=>{const v=rev(r);return v&&v.status==="ok"&&Number.isFinite(+v.co
 let apMemo=null;
 const approved=()=>{const t=today();if(apMemo&&apMemo.e===S.entries&&apMemo.r===S.reviews&&apMemo.t===t)return apMemo.v;
   const byId=new Map(S.entries.map(e=>[e.id,e])),out=[];
-  for(const id of Object.keys(S.reviews||{})){const r=S.reviews[id];if(!r||r.status!=="ok"||r.kind==="reward"||r.kind==="adj")continue;
+  for(const id of Object.keys(S.reviews||{})){const r=S.reviews[id];if(!r||r.status!=="ok"||r.kind==="reward"||r.kind==="adj"||r.kind==="note")continue;
     const e=byId.get(id)||(isKey(r.date)&&typeof r.act==="string"?{id,act:r.act,date:r.date,hours:r.hours,pts:r.pts}:null);
     if(e&&st(e)==="ok"&&isKey(dateOf(e))&&dateOf(e)<=t)out.push(e)}
   apMemo={e:S.entries,r:S.reviews,t,v:out};return out};
@@ -331,7 +338,7 @@ function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)ret
 const srcL=f=>f.u&&/^https:\/\//.test(f.u)?`<div class="src">Source: <a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.s||"study")}</a></div>`:"";
 const words=s=>(String(s||"").trim().match(/\S+/g)||[]).length;
 const secular=(l,f)=>{let v=l[f]||"";if(cfg().faith===false)for(const [a,b] of SECULAR[l.id]||[])v=v.split(a).join(b);return v};
-const pendingCount=()=>S.entries.filter(e=>st(e)==="pending"&&!["goal","idea"].includes(e.act)).length+S.reds.filter(r=>st(r)==="pending").length+S.entries.filter(e=>["goal","idea"].includes(e.act)&&!rev(e)).length;
+const fbNew=()=>(S.fb||[]).filter(e=>!S.reviews[e.id]),pendingCount=()=>fbNew().length+S.entries.filter(e=>st(e)==="pending"&&!["goal","idea"].includes(e.act)).length+S.reds.filter(r=>st(r)==="pending").length+S.entries.filter(e=>["goal","idea"].includes(e.act)&&!rev(e)).length;
 
 function hero(){
   const w=week(weekOf(today())),c=cfg(),L=level();
@@ -502,17 +509,36 @@ function screenChart(){
   <div class="bars" style="--n:14;height:110px">${hrs.map((h,i)=>`<div title="${esc(days[i])}"><i style="height:${Number.isFinite(h)?Math.max(2,h/mx*80):0}px;${Number.isFinite(h)&&h<=sc.p.target?"background:var(--ok)":""}"></i>${i%2?"":esc(fmtShort(days[i]).split(" ")[1]||"")}</div>`).join("")}</div><p class="sub" style="margin:6px 0 0">Approved days, last 2 weeks. Green is at or under the target. Hours come from the phone's own Screen Time report.</p></div>`;
 }
 function vProgress(){
-  const wk=weekOf(today()),weeks=[...Array(6)].map((_,i)=>addDays(wk,-7*(5-i))),vals=weeks.map(w=>week(w).capped),mx=Math.max(1,...weeks.map(w=>week(w).cap),...vals);
-  const daily=dailyActs(),days=[...Array(14)].map((_,i)=>addDays(today(),i-13));
-  const cell=(id,d)=>{const e=S.entries.filter(x=>actOf(x)===id&&dateOf(x)===d).map(st);return e.includes("ok")?"ok":e.includes("pending")?"pending":e.includes("ex")?"ex":e.includes("no")?"no":""};
-  const B=badges(),got=B.filter(b=>b[2]).length,ok=approved();
-  return weeklyReview()+goalCard()+
-  `<h2>All time</h2><div class="card"><div class="topics"><span class="done">${goodDays()} good days</span><span class="done">${new Set(ok.filter(e=>isDailyAct(actOf(e))).map(e=>actOf(e)+dateOf(e))).size} habits done</span><span class="done">${lessonsDone()} lessons</span><span class="done">${skillsDone()} skills</span><span class="done">${perfectDays().length} perfect days</span>${comebacks()?`<span class="done">${comebacks()} comeback${comebacks()>1?"s":""}</span>`:""}</div></div>`+
-  screenChart()+
-  `<h2>Badges (${got} of ${B.length})</h2><div class="badges">${B.map(b=>`<div class="bd ${b[2]?"got":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="${b[2]?"#ffc93c":"none"}" stroke="${b[2]?"#e8a400":"currentColor"}" stroke-width="1.5"/></svg><b>${esc(b[0])}</b>${esc(b[1])}${b[2]?"":` <span class="sr">(locked)</span>`}</div>`).join("")}</div>
-  <h2>Last 6 weeks</h2><div class="card"><div class="bars" style="--n:6">${weeks.map((w,i)=>`<div><b>${money(vals[i])}</b><i style="height:${Math.max(2,vals[i]/mx*110)}px"></i>${esc(fmtShort(w))}</div>`).join("")}</div></div>
-  <h2>Habits, last 14 days</h2><div class="card"><div class="grid">${daily.map(a=>`<span>${esc(a.name.split(/[ ,]/)[0])}</span>`+days.map(d=>`<s class="${cell(a.id,d)}" title="${esc(a.name)} ${esc(d)}"></s>`).join("")).join("")}</div><p class="sub" style="margin:8px 0 0">Green approved, yellow waiting. Oldest on the left.</p></div>
-  <h2>Everything logged</h2>${S.entries.slice(0,40).map(e=>entryCard(e)).join("")||`<p class="empty">Nothing yet. Start with one habit today.</p>`}`;
+  const t=today(),wk=weekOf(t),w=week(wk),L=level(),ok=approved(),daily=dailyActs(),me=S.parent?esc(K()):"You",my=S.parent?esc(K())+"'s":"your";
+  const EM=["🌱","🚀","📈","🔒","⚡","💎","🏆","👑"],nxName=LEVELS[L.n]?LEVELS[L.n][1]:null;
+  const pset=new Set(perfectDays()),byDay={},pendDay={};
+  for(const e of ok)if(isDailyAct(actOf(e))&&ptsOf(e)>0)(byDay[dateOf(e)]=byDay[dateOf(e)]||new Set()).add(actOf(e));
+  for(const e of S.entries)if(st(e)==="pending"&&isDailyAct(e.act))(pendDay[e.date]=pendDay[e.date]||new Set()).add(e.act);
+  const days=[...Array(7)].map((_,k)=>addDays(wk,k)),DN=["M","T","W","T","F","S","S"],n=Math.max(1,daily.length);
+  const ring=(d,k)=>{const fut=d>t,done=(byDay[d]||new Set()).size,pend=(pendDay[d]||new Set()).size,pct=Math.min(100,done/n*100),pp=Math.min(100,(done+pend)/n*100),star=pset.has(d);
+    return `<div class="dy ${d===t?"now":""} ${fut?"fut":""}"><div class="rg ${star?"star":""}" style="--p:${pct};--q:${pp}" title="${esc(fmtD(d))}: ${done} of ${n} habits"><span>${star?"⭐":fut?"":done||""}</span></div><small>${DN[k]}</small></div>`};
+  const st7=daily.map(a=>[a,streak(a.id)]).sort((x,y)=>y[1]-x[1]),best=st7.length?st7[0][1]:0;
+  const lessonsWk=new Set(ok.filter(e=>e.lesson&&weekOf(dateOf(e))===wk).map(e=>e.lesson)).size;
+  const B=badges(),got=B.filter(b=>b[2]),todo=B.filter(b=>!b[2]);
+  const star=(on)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="${on?"#ffc93c":"none"}" stroke="${on?"#e8a400":"currentColor"}" stroke-width="1.5"/></svg>`;
+  const bd=b=>`<div class="bd ${b[2]?"got":""}">${star(b[2])}<b>${esc(b[0])}</b>${esc(b[1])}${b[2]?"":` <span class="sr">(locked)</span>`}</div>`;
+  const weeks=[...Array(6)].map((_,k)=>addDays(wk,-7*(5-k))),vals=weeks.map(x=>week(x).capped),mx=Math.max(1,...weeks.map(x=>week(x).cap),...vals);
+  const cheer=w.pdays>=3?"You're on fire this week.":best>=7?`${best} days in a row. That's a real habit forming.`:best>=3?"A streak is building. Keep it alive today.":ok.length?"Every approved habit moves the bar. Keep stacking.":"Log one habit today to get on the board.";
+  return `<div class="lvl"><div class="lvE">${EM[L.n-1]||"⭐"}</div><div class="grow"><div class="lvN">Level ${L.n} · ${esc(L.name)}</div>
+    <div class="lvB"><i style="width:${Math.max(3,Math.min(100,L.pct))}%"></i></div>
+    <div class="lvS">${L.next?`<b>${L.next-L.xp} XP</b> to ${EM[L.n]||""} ${esc(nxName)}`:"Top level reached. Legend status."}</div></div></div>
+  ${S.parent?"":`<p class="cheer">${esc(cheer)}</p>`}
+  <h2>This week</h2><div class="card"><div class="wk7">${days.map(ring).join("")}</div>
+    <p class="sub" style="margin:10px 0 0;text-align:center">Each ring fills as habits get approved. ⭐ = perfect day.</p>
+    <div class="big3"><div><b>${w.cap>0?money(w.capped):w.raw}</b><span>${w.cap>0?"earned":"points"}</span></div><div><b>🔥 ${best}</b><span>best streak</span></div><div><b>${w.pdays}</b><span>perfect day${w.pdays===1?"":"s"}</span></div><div><b>${lessonsWk}</b><span>lesson${lessonsWk===1?"":"s"}</span></div></div></div>
+  <h2>Streaks</h2><div class="card">${st7.map(([a,s])=>`<div class="sk"><span class="grow">${esc(a.name)}</span><b class="${s?"hot":""}">${s?`🔥 ${s} day${s>1?"s":""}`:"Start today"}</b></div>`).join("")}<p class="sub" style="margin:8px 0 0">Never miss twice: one off day keeps a streak alive.</p></div>
+  `+goalCard()+`
+  <h2>Badges · ${got.length} of ${B.length}</h2>${got.length?`<div class="badges">${got.map(bd).join("")}</div>`:""}
+  ${todo.length?`<p class="sub" style="margin:${got.length?12:0}px 0 6px"><b>Next to unlock</b></p><div class="badges">${todo.slice(0,3).map(bd).join("")}</div>${todo.length>3?`<details class="more"><summary>See ${todo.length-3} more locked badges</summary><div class="badges" style="margin-top:8px">${todo.slice(3).map(bd).join("")}</div></details>`:""}`:`<p class="cheer">Every badge earned. Incredible.</p>`}
+  <details class="more" ${S.parent?"open":""}><summary>More details and history</summary>
+  `+weeklyReview()+screenChart()+`
+  <h2>Last 6 weeks</h2><div class="card"><div class="bars" style="--n:6">${weeks.map((x,k)=>`<div><b>${money(vals[k])}</b><i style="height:${Math.max(2,vals[k]/mx*110)}px"></i>${esc(fmtShort(x))}</div>`).join("")}</div></div>
+  <h2>Everything logged</h2>${S.entries.slice(0,40).map(e=>entryCard(e)).join("")||`<p class="empty">Nothing yet. Start with one habit today.</p>`}</details>`;
 }
 function vRewards(){
   const w=week(weekOf(today())),myIdeas=S.entries.filter(e=>e.act==="idea").slice(0,5);
@@ -531,7 +557,7 @@ function vParent(){
   (pe.length||pr.length||meta.length?pr.map(r=>{const w=week(weekOf(r.date)),c=clamp(num(r.cost),0,10000),ok=!w.paid&&Math.max(0,w.capped-w.spent)>=c;return `<div class="card"><div class="row"><b class="grow">Reward: ${esc(r.name)}</b><span class="tag pending">${esc(c)} pts</span></div><div class="sub">${esc(fmtD(r.date))} · ${ok?`${money(Math.max(0,w.capped-w.spent))} available that week`:w.paid?"That week is already paid":`Only ${money(Math.max(0,w.capped-w.spent))} available, not enough`}</div>
     <div class="row" style="margin-top:10px"><input class="grow" style="flex:1 1 10em" aria-label="Note" placeholder="Note (optional)" id="c_${esc(r.id)}"><button class="btn okb" data-okred="${esc(r.id)}" ${ok&&ready()?"":"disabled"}>Approve</button><button class="btn nob" data-nored="${esc(r.id)}">Decline</button></div></div>`}).join("")+meta.map(e=>entryCard(e,{review:true})).join("")+pe.map(e=>entryCard(e,{review:true})).join(""):`<p class="empty">All caught up.</p>`)+
   (asked.length?`<h2>Waiting on ${esc(K())}'s answer (${asked.length})</h2>`+asked.map(e=>entryCard(e)).join(""):"")+
-  adjPanel()+`<h2>Weekly payouts</h2><p class="sub">Pay once the week is over and every reward request is handled. A paid week is closed. Anything approved later shows up as owed.</p>`+
+  adjPanel()+fbParent()+`<h2>Weekly payouts</h2><p class="sub">Pay once the week is over and every reward request is handled. A paid week is closed. Anything approved later shows up as owed.</p>`+
   weeks.filter((w,i)=>i===0||week(w).raw>0||S.paid[w]).map(w=>{const s=week(w),p=S.paid[w],pendR=S.reds.some(r=>st(r)==="pending"&&isKey(r.date)&&weekOf(r.date)===w),early=w===wk;
     return `<div class="card"><div class="row"><div class="grow"><b>Week of ${esc(fmtD(w))}</b><div class="sub">Earned ${money(s.raw)}${s.bonus?` incl. ${money(s.bonus)} bonus`:""}${s.raw>s.cap?` · max ${money(s.cap)} (+${s.xpOnly} XP only)`:""} · rewards ${money(s.spent)}${s.pend?` · ${money(s.pend)} still waiting`:""}</div></div><b class="num" style="font-size:22px">${money(s.paid?s.paidTotal:s.cash)}</b></div>
     <div class="row" style="margin-top:8px">${p?`<span class="tag ok">Paid ${esc(fmtShort(new Date(num(p.at)).toISOString().slice(0,10)))}</span>${s.owed>0?`<span class="grow sub">${money(s.owed)} approved after payout</span><button class="btn" data-adj="${w}" ${ready()?"":"disabled"}>Pay ${money(s.owed)}</button>`:""}`:
@@ -567,8 +593,23 @@ function vHow(){
   ${cap>0?`<p class="sub">Earn more than ${money(cap)} in a week? The extra still counts as XP toward ${my} level.</p>`:""}</div>
   <div class="card"><h3 class="hwh">6. Streaks and levels</h3><p><b>Never miss twice.</b> One off day keeps a streak alive. Two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>
   <p>Every point is also <b>XP</b>. XP never goes down, even when points are taken away, so ${my} level only goes up: ${LEVELS.map(l=>esc(l[1])).join(" → ")}.</p></div>
-  <div class="card"><h3 class="hwh">The one rule</h3><p><b>Be honest.</b> The app runs on trust. An honest "I missed it today" is always better than a log that isn't true.</p></div>`;
+  <div class="card"><h3 class="hwh">The one rule</h3><p><b>Be honest.</b> The app runs on trust. An honest "I missed it today" is always better than a log that isn't true.</p></div>`+fbSection();
 }
+function fbCard(e){const r=S.reviews[e.id];
+  return `<div class="card"><div class="row"><b class="grow">💡 ${esc(e.title||"Idea")}</b><span class="tag ${r?"ok":"pending"}">${r?"Seen":S.parent?"New":"Sent"}</span></div><div class="sub">${esc(fmtD(e.date))}</div>${e.note?`<p class="note">${esc(e.note)}</p>`:""}
+  ${r&&r.comment?`<div class="dad">${esc(r.comment)}</div>`:""}
+  ${S.parent&&!r?`<div class="row" style="margin-top:10px"><input class="grow" style="flex:1 1 10em" aria-label="Reply" placeholder="Reply (optional)" id="fr_${esc(e.id)}"><button class="btn okb" data-fbok="${esc(e.id)}">Mark seen</button></div>`:""}
+  ${!S.parent&&!r?`<div class="row" style="margin-top:8px"><button class="btn ghost" data-fbdel="${esc(e.id)}">Delete</button></div>`:""}</div>`}
+function fbSection(){const mine=(S.fb||[]).slice(0,15);
+  if(S.parent)return "";
+  return `<h2>💡 Got an idea?</h2><div class="card"><p style="margin-top:0">This app is yours too. If something is confusing, boring or missing, or you have an idea to make it better, say so. ${esc(P())} read${/&| and /i.test(P())?"":"s"} every one.</p>
+  <label for="fbT">Your idea in a few words</label><input id="fbT" maxlength="100" placeholder="e.g. Add a habit for reading">
+  <label for="fbN">Tell us more (optional)</label><textarea id="fbN" maxlength="1000" style="min-height:70px" placeholder="What would make it better, and why?"></textarea>
+  <div class="row" style="margin-top:12px"><button class="btn grow" id="fbGo">Send my idea</button></div></div>
+  ${mine.length?`<p class="sub" style="margin:12px 0 4px"><b>Ideas you've sent</b></p>`+mine.map(fbCard).join(""):""}`}
+function fbParent(){const f=S.fb||[],nw=f.filter(e=>!S.reviews[e.id]),old=f.filter(e=>S.reviews[e.id]).slice(0,10);
+  if(!f.length)return `<h2>Ideas from ${esc(K())}</h2><p class="empty">No ideas yet. ${esc(K())} can send ideas for the app from the How it works tab.</p>`;
+  return `<h2>Ideas from ${esc(K())} (${nw.length} new)</h2><p class="sub">Ideas to improve the app. Reply so ${esc(K())} knows it was heard. Want to reward a great one? Use Give bonus above.</p>`+nw.map(fbCard).join("")+(old.length?`<details class="more"><summary>Earlier ideas (${old.length})</summary>${old.map(fbCard).join("")}</details>`:"")}
 function screenCardIfReady(){return act("screen")&&nextStep()!=null&&metDays()>=5?screenCard():""}
 function vSettings(){
   const c=cfg(),acts=c.activities,p=plan();
@@ -712,6 +753,10 @@ document.addEventListener("click",async ev=>{
   if(d.ptundo){if(!S.parent||!/^adj_\d+$/.test(d.ptundo))return;const r=S.reviews[d.ptundo];if(!r)return;if(S.paid[weekOf(r.date)]){toast("That week is already paid.");return}
     if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Tap again to undo";return}
     t.disabled=true;try{await S.db.collection("reviews").doc(d.ptundo).delete();toast("Undone")}catch(e){t.disabled=false;toast("Couldn't undo.")}return}
+  if(t.id==="fbGo"){const ti=($("#fbT")?.value||"").trim().slice(0,100),no=($("#fbN")?.value||"").trim().slice(0,1000);if(ti.length<3){toast("Type your idea first.");$("#fbT")?.focus();return}
+    t.disabled=true;try{await save("fb_"+Date.now().toString(36),{act:"fb",title:ti,note:no,date:today(),ts:Date.now(),by:S.me||"",pts:0});toast(`Idea sent to ${P()}. Thanks!`);confetti()}catch(e){t.disabled=false;toast("Couldn't send. Try again.")}return}
+  if(d.fbok){if(!S.parent||!/^fb_/.test(d.fbok))return;const c=($("#fr_"+CSS.escape(d.fbok))?.value||"").trim().slice(0,500);t.disabled=true;try{await setReview(d.fbok,{status:"ok",pts:0,kind:"note",comment:c});toast(c?"Reply sent":"Marked seen")}catch(e){t.disabled=false;toast("Couldn't save.")}return}
+  if(d.fbdel){if(!/^fb_/.test(d.fbdel)||S.reviews[d.fbdel])return;if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Tap again to delete";return}try{await S.db.collection("entries").doc(d.fbdel).delete();toast("Deleted")}catch(e){toast("Couldn't delete.")}return}
   if(t.id==="qzGo")return checkQuiz(d.lesId);
   if(t.id==="lGo")return submitLesson(d.lesId);
   if(t.id==="kGo")return submitSkill(d.skill);
@@ -776,7 +821,7 @@ render();
   const done=(k,m)=>{if(!m||!m.fromCache)S.loaded[k]=true;if(ready()){clearTimeout(timer);if(S.err.startsWith("Can't reach"))S.err=""}if(!keepSettings())render()};
   db.doc("config/main").onSnapshot(s=>{S.saved=s.exists?merge(s.data()):null;S.cfg=S.saved||DEF;done("config",s.metadata)},fail("config"));
   /* Generous limit so history doesn't fall off (about 25 years of daily use). Paid weeks also keep their own snapshot. */
-  db.collection("entries").orderBy("ts","desc").limit(1000).onSnapshot(s=>{S.entries=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date)&&typeof e.act==="string");done("entries",s.metadata)},fail("entries"));
+  db.collection("entries").orderBy("ts","desc").limit(1000).onSnapshot(s=>{const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date)&&typeof e.act==="string");S.fb=all.filter(e=>e.act==="fb");S.entries=all.filter(e=>e.act!=="fb");done("entries",s.metadata)},fail("entries"));
   db.collection("reviews").onSnapshot(s=>{const r={};s.docs.forEach(d=>r[d.id]=d.data());S.reviews=r;done("reviews",s.metadata)},fail("reviews"));
   db.collection("redemptions").orderBy("ts","desc").limit(1000).onSnapshot(s=>{S.reds=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date));done("reds",s.metadata)},fail("reds"));
   db.collection("paid").onSnapshot(s=>{const p={};s.docs.forEach(d=>p[d.id]=d.data());S.paid=p;done("paid",s.metadata)},fail("paid"));
