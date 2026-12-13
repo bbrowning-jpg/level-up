@@ -117,7 +117,8 @@ details p{margin:6px 0 0}
 .pc{display:grid;gap:10px}.pc>div{border-radius:12px;padding:10px 12px}.pc ul{margin:6px 0 0;padding-left:18px}.pc li{margin:4px 0}.pc b{font:700 15px Outfit,sans-serif}
 .pro{background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}.pro b{color:var(--ok)}
 .oth{background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}.oth b{color:light-dark(#8a5a00,#ffd36b)}
-fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0}fieldset.qz legend{font-weight:600;padding:0 4px}label.qopt{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;padding:10px 6px;font-weight:400;font-size:16px;cursor:pointer;border-radius:10px}label.qopt:has(input:checked){background:color-mix(in srgb,var(--accent,#c2410c) 12%,transparent)}label.qopt input[type=radio]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--accent,#c2410c)}.qzok{color:light-dark(#11713a,#6fe39c);font-weight:600}ol.quiz ul{margin:4px 0 10px;padding-left:18px}
+.adj{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;margin-top:8px}.adj>b{font:800 20px Outfit,sans-serif;min-width:2.4em}.adj span{font-size:14px;line-height:1.4}.adj.pos{background:color-mix(in srgb,#1a9f55 14%,transparent)}.adj.pos>b{color:light-dark(#11713a,#6fe39c)}.adj.neg{background:color-mix(in srgb,#d0342c 13%,transparent)}.adj.neg>b{color:light-dark(#a3231c,#ff9d96)}.hw{display:flex;gap:12px;align-items:baseline;padding:6px 0}.hw>b{min-width:2.6em;font:800 17px Outfit,sans-serif;color:var(--sun,#c2410c)}.hw span{flex:1}.hwh{font-size:18px;margin:0 0 6px}.card.why{border:1.5px solid color-mix(in srgb,var(--gold,#e8a400) 60%,transparent);background:color-mix(in srgb,var(--gold,#e8a400) 10%,var(--card,#fff))}
+fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0}fieldset.qz legend{font-weight:600;padding:0 4px}label.qopt{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;padding:10px 6px;font-weight:400;font-size:16px;cursor:pointer;border-radius:10px}label.qopt:has(input:checked){background:color-mix(in srgb,var(--sun,#c2410c) 12%,transparent)}label.qopt input[type=radio]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--sun,#c2410c)}.qzok{color:light-dark(#11713a,#6fe39c);font-weight:600}ol.quiz ul{margin:4px 0 10px;padding-left:18px}
 .con{background:color-mix(in srgb,var(--no) 10%,transparent);border:1px solid color-mix(in srgb,var(--no) 35%,transparent)}.con b{color:var(--no)}
 .log{font-size:14px}.log p{margin:6px 0 0}
 </style>
@@ -181,7 +182,7 @@ fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);bor
    entry. Money only ever reads the parent's approval records, which only parents can write.
    ============================================================ */
 const DEF={kidName:"Your teen",parentName:"Mom & Dad",tz:"America/Chicago",weeklyCap:100,perfectBonus:2,skillPts:5,goalPts:10,
-identity:"I'm becoming someone who keeps promises to myself.",faith:true,civics:true,
+identity:"I'm becoming someone who keeps promises to myself.",why:"This isn't really about the money. It's practice for real life. In a job, in a marriage and in a home of your own, the reward comes after the work, never before it. Every habit and lesson here is building the person you're becoming: someone who works hard, thinks before acting, keeps promises, and avoids the mistakes that cause the most pain. We're doing this because we love you and want you ready.",faith:true,civics:true,
 screenPlan:{baseline:11,target:9,goal:4,pts:3,since:"2000-01-01"},
 activities:[
 {id:"wake",kind:"daily",name:"Up by 7:30 AM",pts:1,prompt:"What time did you get up?"},
@@ -261,7 +262,7 @@ const costOf=r=>{const v=rev(r);return v&&v.status==="ok"&&Number.isFinite(+v.co
 let apMemo=null;
 const approved=()=>{const t=today();if(apMemo&&apMemo.e===S.entries&&apMemo.r===S.reviews&&apMemo.t===t)return apMemo.v;
   const byId=new Map(S.entries.map(e=>[e.id,e])),out=[];
-  for(const id of Object.keys(S.reviews||{})){const r=S.reviews[id];if(!r||r.status!=="ok"||r.kind==="reward")continue;
+  for(const id of Object.keys(S.reviews||{})){const r=S.reviews[id];if(!r||r.status!=="ok"||r.kind==="reward"||r.kind==="adj")continue;
     const e=byId.get(id)||(isKey(r.date)&&typeof r.act==="string"?{id,act:r.act,date:r.date,hours:r.hours,pts:r.pts}:null);
     if(e&&st(e)==="ok"&&isKey(dateOf(e))&&dateOf(e)<=t)out.push(e)}
   apMemo={e:S.entries,r:S.reviews,t,v:out};return out};
@@ -277,6 +278,9 @@ const metDays=()=>{const p=plan(),t=today(),since=addDays(t,-7);return new Set(a
 function screenStats(){const ok=approved().filter(e=>actOf(e)==="screen"),t=today(),last=ok.filter(e=>dateOf(e)>=addDays(t,-7)&&dateOf(e)<=t),hrs=last.map(e=>num(rev(e)?.hours??e.hours,NaN)).filter(Number.isFinite);
   const p=plan(),avg=hrs.length?hrs.reduce((a,b)=>a+b,0)/hrs.length:null;return {p,avg,days:hrs.length,improve:avg!=null&&p.baseline>0?Math.round((p.baseline-avg)/p.baseline*100):null,reclaimed:avg!=null?Math.max(0,(p.baseline-avg)*7):null}}
 
+/* ---------- point changes from a parent: bonus (+) or taken away (-), always with a reason ---------- */
+const adjs=()=>Object.entries(S.reviews||{}).filter(([id,r])=>r&&r.kind==="adj"&&r.status==="ok"&&isKey(r.date)&&Number.isFinite(+r.pts)).map(([id,r])=>({id,date:r.date,pts:clamp(+r.pts,-1000,1000),why:String(r.comment||""),ts:num(r.ts)})).sort((a,b)=>b.ts-a.ts);
+const adjLine=a=>`<div class="adj ${a.pts<0?"neg":"pos"}"><b>${a.pts<0?"−":"+"}${Math.abs(a.pts)}</b><span><b>${a.pts<0?"Points taken away":"Bonus points"}</b> · ${esc(fmtShort(a.date))}<br>${esc(a.why)}</span></div>`;
 /* ---------- perfect days, weeks, money ---------- */
 function perfectDays(){const by={};for(const e of approved()){if(!isDailyAct(actOf(e))||!(ptsOf(e)>0))continue;(by[dateOf(e)]=by[dateOf(e)]||new Set()).add(actOf(e))}
   return Object.keys(by).filter(d=>{const n=at(d).nDaily;return n>0&&by[d].size>=n})}
@@ -285,14 +289,15 @@ function week(wk){
   let raw=0,pend=0,spent=0,spentPend=0;
   const pdays=perfectDays().filter(d=>weekOf(d)===wk),bonus=pdays.reduce((t,d)=>t+at(d).bonus,0);raw+=bonus;
   for(const e of approved())if(weekOf(dateOf(e))===wk)raw+=ptsOf(e);
+  const adj=adjs().filter(a=>weekOf(a.date)===wk).reduce((t,a)=>t+a.pts,0);raw=Math.max(0,raw+adj);
   for(const e of S.entries)if(st(e)==="pending"&&isKey(e.date)&&weekOf(e.date)===wk)pend+=clamp(num(e.pts),0,1000);
   for(const r of S.reds){if(!isKey(r.date)||weekOf(r.date)!==wk)continue;const s=st(r);if(s==="ok")spent+=costOf(r);else if(s==="pending")spentPend+=clamp(num(r.cost),0,10000)}
   const capped=Math.min(cap,raw),cash=Math.max(0,capped-spent);
   const paidTotal=paid?num(paid.amount)+(Array.isArray(paid.adj)?paid.adj.reduce((t,a)=>t+num(a.amount),0):0):0;
   const owed=paid?Math.max(0,cash-paidTotal):0;
   const avail=paid?0:Math.max(0,capped-spent-spentPend);
-  return {wk,cap,raw,bonus,capped,xpOnly:Math.max(0,raw-cap),pend,spent,spentPend,cash,paid:!!paid,paidTotal,owed,avail,pdays:pdays.length}}
-const lifetime=()=>approved().reduce((t,e)=>t+ptsOf(e),0)+perfectDays().reduce((t,d)=>t+at(d).bonus,0);
+  return {wk,cap,raw,bonus,adj,capped,xpOnly:Math.max(0,raw-cap),pend,spent,spentPend,cash,paid:!!paid,paidTotal,owed,avail,pdays:pdays.length}}
+const lifetime=()=>approved().reduce((t,e)=>t+ptsOf(e),0)+perfectDays().reduce((t,d)=>t+at(d).bonus,0)+adjs().reduce((t,a)=>t+Math.max(0,a.pts),0);
 function level(){const xp=lifetime();let i=0;while(i<LEVELS.length-1&&xp>=LEVELS[i+1][0])i++;const nx=LEVELS[i+1];return {n:i+1,name:LEVELS[i][1],xp,next:nx?nx[0]:null,pct:nx?(xp-LEVELS[i][0])/(nx[0]-LEVELS[i][0])*100:100}}
 
 /* ---------- streaks: one rule everywhere ----------
@@ -338,10 +343,10 @@ function hero(){
   $("#mPend").style.width=(w.cap>0?Math.min(100,(w.capped+w.pend)/w.cap*100):0)+"%";
   $("#lvlN").textContent=`Level ${L.n} · ${L.name}`;$("#lvlX").textContent=L.next?`${L.xp} / ${L.next} XP`:`${L.xp} XP`;$("#lvlB").style.width=L.pct+"%";
   const best=Math.max(0,...dailyActs().map(a=>streak(a.id))),g=goodDays(weekOf(today()));
-  $("#chips").innerHTML=[w.pend?`${money(w.pend)} waiting for approval`:"",`Best streak ${best} day${best===1?"":"s"}`,`${g} good day${g===1?"":"s"} this week`,w.bonus?`${money(w.bonus)} perfect-day bonus`:"",w.xpOnly?`Weekly max hit · +${w.xpOnly} XP`:""].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+  $("#chips").innerHTML=[w.pend?`${money(w.pend)} waiting for approval`:"",`Best streak ${best} day${best===1?"":"s"}`,`${g} good day${g===1?"":"s"} this week`,w.bonus?`${money(w.bonus)} perfect-day bonus`:"",w.adj>0?`+${w.adj} bonus from ${P()}`:w.adj<0?`${w.adj} taken away`:"",w.xpOnly?`Weekly max hit · +${w.xpOnly} XP`:""].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
 }
 function tabs(){
-  const t=[["today","Today"],["learn","Learn"],["wins","Wins"],["progress","Progress"],["rewards","Rewards"]];
+  const t=[["today","Today"],["learn","Learn"],["wins","Wins"],["progress","Progress"],["rewards","Rewards"],["how","How it works"]];
   if(S.parent){const n=pendingCount();t.push(["parent",`Approve${n?` (${n})`:""}`],["settings","Settings"])}
   $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}" ${S.tab===k?'aria-current="page"':""}>${esc(l)}</button>`).join("");
 }
@@ -384,7 +389,7 @@ function nextAction(){
 function askBanner(){if(S.parent)return "";const d=today();const q=S.entries.filter(e=>st(e)==="ask"&&!(isDailyAct(e.act)&&e.date===d));return q.length?`<h2>${esc(P())} has a question</h2>`+q.map(e=>entryCard(e)).join(""):""}
 function vToday(){
   const d=today(),y=addDays(d,-1),acts=dailyActs(),w=week(weekOf(d));
-  return `<h2>Today, ${esc(fmtD(d))}</h2><p class="sub">Tap a habit, add a quick note, and it goes to ${esc(P())}.${num(at(d).bonus)>0?` Get every habit approved today for a +${at(d).bonus} perfect-day bonus.`:""}</p>`+(S.parent?"":nextAction())+askBanner()+
+  return `<h2>Today, ${esc(fmtD(d))}</h2><p class="sub">Tap a habit, add a quick note, and it goes to ${esc(P())}.${num(at(d).bonus)>0?` Get every habit approved today for a +${at(d).bonus} perfect-day bonus.`:""}</p>`+(S.parent?"":nextAction())+askBanner()+weekAdjCard()+
   acts.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];const s=e?st(e):"";
     if(e&&s==="ask"&&!S.parent)return entryCard(e);
     const ye=S.entries.some(x=>x.act===a.id&&x.date===y&&st(x)!=="no");
@@ -526,11 +531,43 @@ function vParent(){
   (pe.length||pr.length||meta.length?pr.map(r=>{const w=week(weekOf(r.date)),c=clamp(num(r.cost),0,10000),ok=!w.paid&&Math.max(0,w.capped-w.spent)>=c;return `<div class="card"><div class="row"><b class="grow">Reward: ${esc(r.name)}</b><span class="tag pending">${esc(c)} pts</span></div><div class="sub">${esc(fmtD(r.date))} · ${ok?`${money(Math.max(0,w.capped-w.spent))} available that week`:w.paid?"That week is already paid":`Only ${money(Math.max(0,w.capped-w.spent))} available, not enough`}</div>
     <div class="row" style="margin-top:10px"><input class="grow" style="flex:1 1 10em" aria-label="Note" placeholder="Note (optional)" id="c_${esc(r.id)}"><button class="btn okb" data-okred="${esc(r.id)}" ${ok&&ready()?"":"disabled"}>Approve</button><button class="btn nob" data-nored="${esc(r.id)}">Decline</button></div></div>`}).join("")+meta.map(e=>entryCard(e,{review:true})).join("")+pe.map(e=>entryCard(e,{review:true})).join(""):`<p class="empty">All caught up.</p>`)+
   (asked.length?`<h2>Waiting on ${esc(K())}'s answer (${asked.length})</h2>`+asked.map(e=>entryCard(e)).join(""):"")+
-  `<h2>Weekly payouts</h2><p class="sub">Pay once the week is over and every reward request is handled. A paid week is closed. Anything approved later shows up as owed.</p>`+
+  adjPanel()+`<h2>Weekly payouts</h2><p class="sub">Pay once the week is over and every reward request is handled. A paid week is closed. Anything approved later shows up as owed.</p>`+
   weeks.filter((w,i)=>i===0||week(w).raw>0||S.paid[w]).map(w=>{const s=week(w),p=S.paid[w],pendR=S.reds.some(r=>st(r)==="pending"&&isKey(r.date)&&weekOf(r.date)===w),early=w===wk;
     return `<div class="card"><div class="row"><div class="grow"><b>Week of ${esc(fmtD(w))}</b><div class="sub">Earned ${money(s.raw)}${s.bonus?` incl. ${money(s.bonus)} bonus`:""}${s.raw>s.cap?` · max ${money(s.cap)} (+${s.xpOnly} XP only)`:""} · rewards ${money(s.spent)}${s.pend?` · ${money(s.pend)} still waiting`:""}</div></div><b class="num" style="font-size:22px">${money(s.paid?s.paidTotal:s.cash)}</b></div>
     <div class="row" style="margin-top:8px">${p?`<span class="tag ok">Paid ${esc(fmtShort(new Date(num(p.at)).toISOString().slice(0,10)))}</span>${s.owed>0?`<span class="grow sub">${money(s.owed)} approved after payout</span><button class="btn" data-adj="${w}" ${ready()?"":"disabled"}>Pay ${money(s.owed)}</button>`:""}`:
     pendR?`<span class="sub">Handle the reward requests above first.</span>`:`<button class="btn" data-paid="${w}" data-early="${early?1:""}" ${ready()&&s.cash>=0?"":"disabled"}>${early?"Pay early":"Mark paid"} ${money(s.cash)}</button>`}</div></div>`}).join("");
+}
+function weekAdjCard(){const wk=weekOf(today()),a=adjs().filter(x=>weekOf(x.date)===wk);if(!a.length)return "";
+  return `<div class="card"><b>${S.parent?"Point changes this week":`From ${esc(P())} this week`}</b>${a.map(adjLine).join("")}${!S.parent&&a.some(x=>x.pts<0)?`<p class="sub" style="margin-top:8px">You can earn it back. Every approved habit and lesson still counts.</p>`:""}</div>`}
+function adjPanel(){const wk=weekOf(today()),paid=!!S.paid[wk],a=adjs().slice(0,12);
+  return `<h2>Add or take away points</h2><p class="sub">Give a bonus for going above and beyond, or take points away when a family rule is broken. ${esc(K())} sees the amount and your reason right away. It counts toward this week.</p>
+  <div class="card">${paid?`<p class="sub">This week is already paid, so changes are locked until next week.</p>`:`<label for="adjN">How many points?</label><input id="adjN" type="number" min="0.5" max="100" step="0.5" inputmode="decimal" placeholder="e.g. 5">
+  <label for="adjR">Reason (${esc(K())} will see this)</label><input id="adjR" maxlength="200" placeholder="e.g. Helped with dinner without being asked">
+  <div class="row" style="margin-top:12px"><button class="btn okb grow" data-pt="add" ${ready()?"":"disabled"}>+ Give bonus</button><button class="btn nob grow" data-pt="take" ${ready()?"":"disabled"}>− Take away</button></div>`}
+  ${a.length?`<div style="margin-top:12px">${a.map(x=>`<div class="row" style="align-items:flex-start"><div class="grow">${adjLine(x)}</div>${S.paid[weekOf(x.date)]?"":`<button class="btn ghost" style="min-height:36px;padding:0 12px;font-size:14px" data-ptundo="${esc(x.id)}">Undo</button>`}</div>`).join("")}</div>`:""}</div>`}
+function vHow(){
+  const c=cfg(),d=today(),cap=at(d).cap,bonus=num(at(d).bonus),acts=dailyActs(),les=num(act("lesson")?.pts,10),sk=num(c.skillPts,5);
+  const wins=c.activities.filter(a=>(a.kind==="lesson"||a.kind==="title")&&a.id!=="lesson"&&!(a.faith&&c.faith===false));
+  const li=(p,t)=>`<div class="hw"><b class="num">${esc(p)}</b><span>${t}</span></div>`,me=S.parent?esc(K()):"you",my=S.parent?esc(K())+"'s":"your";
+  return `<h2>How Level Up works</h2><p class="sub">${S.parent?`This is the page ${esc(K())} sees. It explains the whole system in one place.`:"The whole system in one place. Read it once and you'll know exactly how to earn."}</p>
+  ${(c.why??DEF.why)?`<div class="card why"><h3 class="hwh">Why we're doing this</h3><p>${esc(c.why??DEF.why)}</p><p class="sub">From ${esc(P())}</p></div>`:""}<div class="card"><h3 class="hwh">1. The big idea</h3><p><b>Work first, then the reward.</b> Nothing here is handed out. ${S.parent?esc(K())+" earns":"You earn"} it.</p><p>${cap>0?`<b>1 point = $1.</b> ${S.parent?esc(K())+" can":"You can"} earn up to <b>${money(cap)} every week</b>. A new week starts every Monday.`:`${S.parent?esc(K())+" earns":"You earn"} points for building good habits and learning. Points buy rewards.`} Points come from three things: daily habits, lessons and bigger wins.</p></div>
+  <div class="card"><h3 class="hwh">2. Ways to earn</h3>
+  <p class="sub">Every day</p>${acts.map(a=>li(a.kind==="screen"?"+"+plan().pts:"+"+a.pts,esc(a.name)+(a.kind==="screen"?` <small>(at or under ${fmtH(plan().target)}; within an hour over = +1)</small>`:""))).join("")}
+  ${bonus>0?li("+"+bonus,"<b>Perfect day bonus.</b> Get every daily habit approved in one day."):""}
+  <p class="sub" style="margin-top:12px">Learning</p>${li("+"+les,"Each <b>lesson</b>: read it, pass the quiz, and write "+my+" answers.")}${li("+"+sk,"Each <b>practical skill</b> a parent confirms.")}
+  ${wins.length?`<p class="sub" style="margin-top:12px">Bigger wins</p>`+wins.map(a=>li("+"+a.pts,esc(a.name))).join(""):""}</div>
+  <div class="card"><h3 class="hwh">3. Points count when ${esc(P())} approve${/&| and /i.test(P())?"":"s"}</h3><p>Logging something sends it to ${esc(P())}. It shows as <b>waiting</b> until they look at it. Then one of three things happens:</p>
+  ${li("✓","<b>Approved.</b> The points are "+(S.parent?"theirs":"yours")+".")}${li("?","<b>A question.</b> "+(S.parent?"They answer":"Answer")+" it and it goes back for another look.")}${li("↩","<b>Not yet.</b> It comes back to try again.")}
+  <p>That's why every log needs an honest note. A real sentence about what ${me} did is what gets it approved.</p></div>
+  <div class="card"><h3 class="hwh">4. ${esc(P())} can add points or take them away</h3>
+  ${li("+","<b>Bonus points</b> for going above and beyond: a great attitude, helping without being asked, doing the hard thing.")}
+  ${li("−","<b>Points taken away</b> when a family rule is broken, like a log that wasn't true, disrespect, or ignoring a limit.")}
+  <p>Every change comes with a reason ${me} can read, right on the Today page. Points taken away come out of this week's total, and ${S.parent?"they":"you"} can always earn them back.</p></div>
+  <div class="card"><h3 class="hwh">5. Spend it or cash it</h3><p>Open <b>Rewards</b> to trade points for things ${me} want${S.parent?"s":""}${c.rewards&&c.rewards.length?`, like ${c.rewards.slice(0,3).map(r=>`${esc(r.name)} (${esc(r.cost)} pts)`).join(", ")}`:""}. ${cap>0?`Whatever is left at the end of the week is paid out in cash, $1 for each point.`:""}</p>
+  ${cap>0?`<p class="sub">Earn more than ${money(cap)} in a week? The extra still counts as XP toward ${my} level.</p>`:""}</div>
+  <div class="card"><h3 class="hwh">6. Streaks and levels</h3><p><b>Never miss twice.</b> One off day keeps a streak alive. Two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>
+  <p>Every point is also <b>XP</b>. XP never goes down, even when points are taken away, so ${my} level only goes up: ${LEVELS.map(l=>esc(l[1])).join(" → ")}.</p></div>
+  <div class="card"><h3 class="hwh">The one rule</h3><p><b>Be honest.</b> The app runs on trust. An honest "I missed it today" is always better than a log that isn't true.</p></div>`;
 }
 function screenCardIfReady(){return act("screen")&&nextStep()!=null&&metDays()>=5?screenCard():""}
 function vSettings(){
@@ -540,6 +577,7 @@ function vSettings(){
   <label for="sCap">Weekly max in dollars (0 = rewards only, no cash)</label><input id="sCap" type="number" min="0" max="10000" value="${esc(c.weeklyCap)}"><label for="sBon">Perfect-day bonus (points)</label><input id="sBon" type="number" min="0" max="100" value="${esc(c.perfectBonus)}">
   <div class="ed"><label style="flex:1">Practical skill points<input id="sSk" type="number" min="0" max="100" value="${esc(c.skillPts)}"></label><label style="flex:1">Goal reached points<input id="sGp" type="number" min="0" max="100" value="${esc(c.goalPts)}"></label></div>
   <label for="sId">Identity statement (shown at the top)</label><input id="sId" value="${esc(c.identity)}">
+  <label for="sWhy">Why we're doing this (your message, shown first on the How it works page)</label><textarea id="sWhy" maxlength="700" style="min-height:120px">${esc(c.why??DEF.why)}</textarea>
   <label for="sTz">Time zone (days and weeks reset at midnight here)</label><select id="sTz">${["America/New_York","America/Chicago","America/Denver","America/Phoenix","America/Los_Angeles","America/Anchorage","Pacific/Honolulu"].map(z=>`<option ${z===(c.tz||"America/Chicago")?"selected":""}>${z}</option>`).join("")}</select></div>
   <h2>Lesson modules</h2><div class="card"><p class="sub" style="margin-top:0">Life skills and practical skills are always on.</p><label class="row" style="gap:10px;margin:8px 0"><input type="checkbox" id="mFaith" style="width:auto;min-height:0" ${c.faith!==false?"checked":""}> <span class="grow"><b>Faith</b><br><span class="sub">Scripture in lessons, the faith lesson and the Scripture win. Off hides all of it.</span></span></label><label class="row" style="gap:10px;margin:8px 0"><input type="checkbox" id="mCiv" style="width:auto;min-height:0" ${c.civics!==false?"checked":""}> <span class="grow"><b>Civics & History</b><br><span class="sub">Government, rights, the founding, the Holocaust, disagreeing without hate, voting. Nonpartisan.</span></span></label></div>
   <h2>Screen-time plan</h2><div class="card"><div class="ed"><label style="flex:1">Started at (hrs/day)<input id="spB" type="number" min="1" max="16" step="0.5" value="${esc(p.baseline)}"></label><label style="flex:1">Current target<input id="spT" type="number" min="1" max="16" step="0.5" value="${esc(p.target)}"></label></div>
@@ -554,7 +592,7 @@ function vSettings(){
 function render(){
   hero();tabs();
   if(!S.parent&&(S.tab==="parent"||S.tab==="settings"))S.tab="today";
-  const v={today:vToday,learn:vLearn,wins:vWins,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
+  const v={how:vHow,today:vToday,learn:vLearn,wins:vWins,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
   $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();
 }
 
@@ -645,7 +683,7 @@ function readSettings(){
   const c=draft||JSON.parse(JSON.stringify(cfg()));
   c.kidName=$("#sName").value.trim().slice(0,40)||"Your kid";c.parentName=$("#sPar").value.trim().slice(0,40)||"your parent";
   c.weeklyCap=clamp(num($("#sCap").value,100),0,10000);c.perfectBonus=clamp(num($("#sBon").value,0),0,100);c.skillPts=clamp(num($("#sSk").value,5),0,100);c.goalPts=clamp(num($("#sGp").value,10),0,100);
-  c.identity=$("#sId").value.trim().slice(0,160);c.tz=$("#sTz").value;c.faith=$("#mFaith").checked;c.civics=$("#mCiv").checked;
+  c.identity=$("#sId").value.trim().slice(0,160);c.why=$("#sWhy").value.trim().slice(0,700);c.tz=$("#sTz").value;c.faith=$("#mFaith").checked;c.civics=$("#mCiv").checked;
   const old=plan(),nb=clamp(num($("#spB").value,11),0.5,16),nt=Math.min(nb,clamp(num($("#spT").value,9),0.5,16));
   c.screenPlan={baseline:nb,target:nt,goal:Math.min(nt,clamp(num($("#spG").value,4),0.5,16)),pts:clamp(num($("#spP").value,3),0,20),since:Math.abs(nt-old.target)>0.01?today():old.since};
   document.querySelectorAll("[data-a]").forEach(el=>{const a=c.activities[+el.dataset.a];if(a)a[el.dataset.f]=el.dataset.f==="pts"?clamp(num(el.value),0,100):el.value.slice(0,400)});
@@ -665,6 +703,15 @@ document.addEventListener("click",async ev=>{
   if(!S.db){toast("Sign in to save.");return}
   if(d.log)return openLog(d.log,!!d.yday);
   if(t.id==="fGo")return submit(d.act);
+  if(d.pt){if(!ready())return;if(!S.parent)return;const n=Math.round(num($("#adjN")?.value,0)*2)/2,why=($("#adjR")?.value||"").trim().slice(0,200);
+    if(!(n>0)||n>100){toast("Enter points between 0.5 and 100.");$("#adjN")?.focus();return}
+    if(why.length<3){toast(`Add a reason so ${K()} knows why.`);$("#adjR")?.focus();return}
+    if(S.paid[weekOf(today())]){toast("This week is already paid.");return}
+    if(d.pt==="take"&&!t.dataset.sure){t.dataset.sure=1;t.textContent=`Tap again to take away ${n}`;return}
+    t.disabled=true;try{await setReview("adj_"+Date.now(),{status:"ok",kind:"adj",pts:d.pt==="take"?-n:n,date:today(),comment:why,by:S.me||""});toast(d.pt==="take"?`Took away ${n} points`:`Gave ${n} bonus points`);if(d.pt==="add")confetti()}catch(e){t.disabled=false;toast("Couldn't save. Try again.")}return}
+  if(d.ptundo){if(!S.parent||!/^adj_\d+$/.test(d.ptundo))return;const r=S.reviews[d.ptundo];if(!r)return;if(S.paid[weekOf(r.date)]){toast("That week is already paid.");return}
+    if(!t.dataset.sure){t.dataset.sure=1;t.textContent="Tap again to undo";return}
+    t.disabled=true;try{await S.db.collection("reviews").doc(d.ptundo).delete();toast("Undone")}catch(e){t.disabled=false;toast("Couldn't undo.")}return}
   if(t.id==="qzGo")return checkQuiz(d.lesId);
   if(t.id==="lGo")return submitLesson(d.lesId);
   if(t.id==="kGo")return submitSkill(d.skill);
