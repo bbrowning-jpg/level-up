@@ -41,6 +41,7 @@ nav button{flex:1 0 auto;background:none;border:0;color:var(--mute);font:600 15p
 nav button.on{color:var(--ink);border-color:var(--sun)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
 .habit{background:none;border:0;padding:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.steps ol{margin:8px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .habit .dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Outfit,sans-serif;border:2px dashed var(--line);color:var(--mute)}
 .habit.pending .dot{border:2px solid var(--pend);color:var(--pend)}
 .habit.ok .dot{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -203,6 +204,7 @@ activities:[
 {id:"movie",kind:"title",name:"Assigned movie",pts:5,prompt:"How did it make you feel, and how did the music and filmmaking push you to feel that?"},
 {id:"song",kind:"title",name:"Guitar song learned",pts:10,prompt:"What was hardest about it? Who did you play it for?"},
 {id:"scripture",kind:"title",name:"Scripture reflection",pts:3,faith:true,prompt:"What does the passage say, and how does it connect to your week?"}],
+chores:[{id:"ch_pad",name:"Change the pet pad",pts:1},{id:"ch_unload",name:"Unload the dishwasher",pts:1},{id:"ch_load",name:"Load the dishwasher",pts:1},{id:"ch_room",name:"Pick up and clean your room",pts:1},{id:"ch_walk",name:"Walk outside 10+ min",pts:1}],
 rewards:[{id:"r1",name:"30 min extra screen time",cost:3},{id:"r2",name:"Pick the family movie",cost:5},{id:"r3",name:"Skip one chore",cost:5},{id:"r4",name:"1 hour later curfew",cost:10}],
 lessons:["Cigarettes","Atomic Habits"]};
 const WHY={
@@ -259,7 +261,8 @@ function withHist(c,old){const s=snap(c),h=Array.isArray(old.hist)&&old.hist.len
   if(last.cap!==s.cap||last.bonus!==s.bonus||last.nDaily!==s.nDaily){const d=today();if(last.from===d)h[h.length-1]={from:d,...s};else h.push({from:d,...s})}c.hist=h;return c}
 
 /* ---------- statuses ---------- */
-const act=id=>cfg().activities.find(a=>a.id===id);
+const chores=()=>(Array.isArray(cfg().chores)?cfg().chores:DEF.chores).map(c=>({...c,kind:"chore"}));
+const act=id=>cfg().activities.find(a=>a.id===id)||chores().find(a=>a.id===id);
 const rev=x=>S.reviews[x.id];
 const st=x=>{const r=rev(x);if(!r||!STATUS.has(r.status))return "pending";if(r.status==="ask"&&num(x.answeredTs)>num(r.ts))return "pending";return r.status};
 const dateOf=x=>{const r=rev(x);return r&&r.status==="ok"&&isKey(r.date)?r.date:x.date};
@@ -369,7 +372,7 @@ function entryCard(e,opts={}){
   <div class="sub">${esc(fmtD(e.date))}${extra?" · "+esc(extra):""}</div>
   ${e.quiz&&typeof e.quiz==="object"?`<p class="qzok">Quiz: ${esc(e.quiz.score)} of ${esc(e.quiz.of||5)}${num(e.quiz.tries)>1?` · passed on try ${esc(e.quiz.tries)}`:" · first try"}</p>`:""}
   ${parts.length?parts.map(x=>`<p class="note"><b>${esc(x[0])}</b><br>${esc(x[1])}</p>`).join(""):e.note?`<p class="note">${esc(e.note)}</p>`:""}
-  ${e.photo&&/^[\w-]+$/.test(e.photo)?`<img class="photo" alt="Proof photo" src="/_blob/${e.photo}">`:""}
+  ${e.ph?`<img class="photo" alt="Proof photo" data-ph="${esc(e.id)}"><div class="sub phw">Loading photo…</div>`:""}
   ${r&&r.comment?`<div class="dad">${r.status==="ask"?"<b>Question:</b> ":""}${esc(r.comment)}</div>`:""}
   ${e.answer?`<p class="note"><b>Answer:</b> ${esc(e.answer)}</p>`:""}
   ${!S.parent&&s==="ask"?`<label for="ans_${esc(e.id)}">Your answer</label><textarea id="ans_${esc(e.id)}" style="min-height:70px"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-ans="${esc(e.id)}">Send answer</button></div>`:""}
@@ -407,7 +410,45 @@ function vToday(){
     ${!S.parent&&!ye?`<button class="btn ghost" style="min-height:36px;padding:0 12px;font-size:14px;margin-top:8px" data-log="${esc(a.id)}" data-yday="1">Log yesterday</button>`:""}
     ${e&&(e.note||rev(e)?.comment)?`<details class="log"><summary>See log</summary>${e.note?`<p>${esc(e.note)}</p>`:""}${e.hours!=null&&e.hours!==""?`<p>${esc(e.hours)} hrs</p>`:""}${rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</details>`:""}
     ${WHY[a.id]?`<details><summary>Why it works</summary><p>${esc(WHY[a.id].t)}</p>${srcL(WHY[a.id])}</details>`:""}</div>`}).join("")+
-  screenCard()+factCard()+`<p class="sub" style="margin-top:14px">Never miss twice: one off day keeps your streak, two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>`;
+  choreCards()+screenCard()+factCard()+`<p class="sub" style="margin-top:14px">Never miss twice: one off day keeps your streak, two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>`;
+}
+function choreCards(){
+  const cs=chores(),d=today();if(!cs.length)return "";
+  return `<h2>Bonus jobs 📸</h2><p class="sub">Extra points, any day you want them. Do the job, take a picture that shows it done, and send it. No picture, no points.</p>`+
+  cs.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];const s=e?st(e):"";
+    if(e&&s==="ask"&&!S.parent)return entryCard(e);
+    return `<div class="card"><button class="habit ${s}" data-chore="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${s==="ok"?"✓":"+"+esc(a.pts)}</span>
+    <span class="t"><b>${esc(a.name)}</b><small>${s==="pending"?"Photo sent, waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused":"Tap, take a photo, send it"}</small></span></button>
+    ${e&&rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</div>`}).join("");
+}
+function openChore(id){
+  const a=act(id);if(!a)return;
+  openSheet(`<div class="row"><h3 class="grow" style="font-size:24px">${esc(a.name)}</h3>${closeBtn}</div>
+  <div class="card steps"><b>How to get your +${esc(a.pts)}</b><ol><li>Do the whole job.</li><li>Take a picture that clearly shows it's done.</li><li>Tap Send. ${esc(P())} will look at the photo and approve it.</li></ol></div>
+  <label for="cP">Your photo (required)</label><input id="cP" type="file" accept="image/*" capture="environment"><img id="cPrev" class="photo" alt="Your photo" hidden>
+  <label for="cNote">Note (optional)</label><textarea id="cNote" style="min-height:60px" maxlength="300" placeholder="Anything ${esc(P())} should know?"></textarea>
+  <div class="row" style="margin-top:16px"><button class="btn grow" id="cGo" data-act="${esc(a.id)}">Send photo to ${esc(P())} (+${esc(a.pts)})</button></div>`,a.name);
+}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{try{let out="";for(const [mx,q] of [[1000,.7],[800,.6],[600,.5]]){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<500000)break}
+    URL.revokeObjectURL(u);out.length<800000&&out.startsWith("data:image/jpeg")?ok(out):no(new Error("big"))}catch(e){no(e)}};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("bad image"))};im.src=u})}
+const PH={};
+function loadPhotos(){document.querySelectorAll("img[data-ph]:not([data-on])").forEach(im=>{im.dataset.on="1";const id=im.dataset.ph,w=im.nextElementSibling;
+  const show=v=>{if(v){im.src=v;if(w&&w.classList.contains("phw"))w.remove()}else{im.remove();if(w)w.textContent="Photo couldn't load."}};
+  if(typeof PH[id]==="string")return show(PH[id]);if(!S.db)return;
+  (PH[id]=PH[id]||S.db.collection("photos").doc(id).get().then(s=>{const v=s.exists?s.data().img:"";return PH[id]=(typeof v==="string"&&v.startsWith("data:image/")?v:"")})).then(show).catch(()=>{delete PH[id];show("")})})}
+new MutationObserver(loadPhotos).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("change",async ev=>{if(ev.target.id!=="cP")return;const f=ev.target.files?.[0],p=$("#cPrev");if(!f||!p)return;try{p.src=await shrink(f);p.hidden=false}catch(e){p.hidden=true;toast("That file isn't a photo. Try again.")}});
+async function submitChore(id){
+  const a=act(id);if(!a)return;const f=$("#cP")?.files?.[0];if(!f){toast("Take a photo first. No picture, no points.");return}
+  const date=today(),docId=stableId(`${id}_${date}`);if(!docId){toast("Already sent for today.");return}
+  const go=$("#cGo");go.disabled=true;go.textContent="Sending…";const back=()=>{go.disabled=false;go.textContent="Send photo to "+P()};
+  let img;try{img=await shrink(f)}catch(e){back();toast("Couldn't read that photo. Try taking it again.");return}
+  try{await S.db.collection("photos").doc(docId).set({img,date,ts:Date.now(),by:S.me||""});PH[docId]=img;
+    await save(docId,{act:id,date,note:($("#cNote")?.value||"").trim().slice(0,300),ph:true,ts:Date.now(),by:S.me||"",pts:clamp(num(a.pts),0,100)});
+    close();confetti();toast(`Sent! +${a.pts} once ${P()} approves.`)}
+  catch(err){back();toast("Photo didn't send. Check your connection and try again.")}
 }
 function screenCard(){
   if(!act("screen")||cfg().activities.every(a=>a.kind!=="screen"))return "";
@@ -582,7 +623,8 @@ function vHow(){
   <p class="sub">Every day</p>${acts.map(a=>li(a.kind==="screen"?"+"+plan().pts:"+"+a.pts,esc(a.name)+(a.kind==="screen"?` <small>(at or under ${fmtH(plan().target)}; within an hour over = +1)</small>`:""))).join("")}
   ${bonus>0?li("+"+bonus,"<b>Perfect day bonus.</b> Get every daily habit approved in one day."):""}
   <p class="sub" style="margin-top:12px">Learning</p>${li("+"+les,"Each <b>lesson</b>: read it, pass the quiz, and write "+my+" answers.")}${li("+"+sk,"Each <b>practical skill</b> a parent confirms.")}
-  ${wins.length?`<p class="sub" style="margin-top:12px">Bigger wins</p>`+wins.map(a=>li("+"+a.pts,esc(a.name))).join(""):""}</div>
+  ${wins.length?`<p class="sub" style="margin-top:12px">Bigger wins</p>`+wins.map(a=>li("+"+a.pts,esc(a.name))).join(""):""}
+  ${chores().length?`<p class="sub" style="margin-top:12px">Bonus jobs (photo required)</p>`+chores().map(a=>li("+"+a.pts,esc(a.name))).join("")+`<p style="margin:10px 0 0">📸 <b>How bonus jobs work:</b> do the job, take a picture that clearly shows it done, and send it from the <b>Today</b> page. ${esc(P())} look${/&| and /i.test(P())?"":"s"} at the photo before the points count. Each job can earn once a day. No picture, no points.</p>`:""}</div>
   <div class="card"><h3 class="hwh">3. Points count when ${esc(P())} approve${/&| and /i.test(P())?"":"s"}</h3><p>Logging something sends it to ${esc(P())}. It shows as <b>waiting</b> until they look at it. Then one of three things happens:</p>
   ${li("✓","<b>Approved.</b> The points are "+(S.parent?"theirs":"yours")+".")}${li("?","<b>A question.</b> "+(S.parent?"They answer":"Answer")+" it and it goes back for another look.")}${li("↩","<b>Not yet.</b> It comes back to try again.")}
   <p>That's why every log needs an honest note. A real sentence about what ${me} did is what gets it approved.</p></div>
@@ -627,6 +669,7 @@ function vSettings(){
   <h2>Habits and wins</h2><div class="card">${acts.map((a,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="ed"><input aria-label="Name" data-a="${i}" data-f="name" value="${esc(a.name)}"><input aria-label="Points" type="number" min="0" max="100" step="0.5" data-a="${i}" data-f="pts" value="${esc(a.pts)}" ${a.kind==="screen"?"disabled":""}><button class="x" data-arm="${i}" aria-label="Remove ${esc(a.name)}">×</button></div>
   <textarea aria-label="Prompt" style="min-height:60px" data-a="${i}" data-f="prompt">${esc(a.prompt)}</textarea><div class="sub">${{daily:"Daily habit",screen:"Daily screen time (points from the plan above)",lesson:"Lesson you teach (picks a topic)",title:"Win with a title"}[a.kind]||""}</div></div>`).join("")}
   <div class="row" style="margin-top:10px"><button class="btn ghost" data-addact="daily">+ Daily habit</button><button class="btn ghost" data-addact="title">+ Win</button></div></div>
+  <h2>Bonus jobs (photo proof)</h2><div class="card"><p class="sub" style="margin-top:0">Extra jobs ${esc(K())} can do any day. Each needs a photo and your approval, and can earn once a day. They don't affect the perfect-day bonus.</p>${chores().map((r,i)=>`<div class="ed"><input aria-label="Bonus job" data-c="${i}" data-f="name" value="${esc(r.name)}"><input aria-label="Points" type="number" min="0" max="100" step="0.5" data-c="${i}" data-f="pts" value="${esc(r.pts)}"><button class="x" data-crm="${i}" aria-label="Remove ${esc(r.name)}">×</button></div>`).join("")}<button class="btn ghost" id="addCh" style="margin-top:8px">+ Bonus job</button></div>
   <h2>Rewards</h2><div class="card">${c.rewards.map((r,i)=>`<div class="ed"><input aria-label="Reward" data-r="${i}" data-f="name" value="${esc(r.name)}"><input aria-label="Cost" type="number" min="0" max="10000" data-r="${i}" data-f="cost" value="${esc(r.cost)}"><button class="x" data-rrm="${i}" aria-label="Remove ${esc(r.name)}">×</button></div>`).join("")}<button class="btn ghost" id="addRw" style="margin-top:8px">+ Reward</button></div>
   <h2>Your own lesson topics</h2><div class="card"><label for="sLes">One per line, for lessons you teach that aren't in Learn</label><textarea id="sLes" style="min-height:100px">${esc(c.lessons.join("\n"))}</textarea></div>
   <div class="row" style="margin:16px 0"><button class="btn" id="saveCfg">Save settings</button>${S.dl?`<button class="btn ghost" id="backup">Download backup</button>`:""}</div>`;
@@ -723,6 +766,8 @@ async function payWeek(wk){
 async function payAdj(wk){const p=S.paid[wk],s=week(wk);if(!p||s.owed<=0)return;await S.db.collection("paid").doc(wk).set({...p,adj:[...(Array.isArray(p.adj)?p.adj:[]),{at:Date.now(),amount:s.owed}]});toast(`Paid ${money(s.owed)} more`)}
 function readSettings(){
   const c=draft||JSON.parse(JSON.stringify(cfg()));
+  if(!Array.isArray(c.chores))c.chores=JSON.parse(JSON.stringify(DEF.chores));
+  document.querySelectorAll("[data-c]").forEach(el=>{const r=c.chores[+el.dataset.c];if(r)r[el.dataset.f]=el.dataset.f==="pts"?clamp(num(el.value),0,100):(el.value.trim().slice(0,80)||"Bonus job")});
   c.kidName=$("#sName").value.trim().slice(0,40)||"Your kid";c.parentName=$("#sPar").value.trim().slice(0,40)||"your parent";
   c.weeklyCap=clamp(num($("#sCap").value,100),0,10000);c.perfectBonus=clamp(num($("#sBon").value,0),0,100);c.skillPts=clamp(num($("#sSk").value,5),0,100);c.goalPts=clamp(num($("#sGp").value,10),0,100);
   c.identity=$("#sId").value.trim().slice(0,160);c.why=$("#sWhy").value.trim().slice(0,700);c.tz=$("#sTz").value;c.faith=$("#mFaith").checked;c.civics=$("#mCiv").checked;
@@ -744,6 +789,10 @@ document.addEventListener("click",async ev=>{
   if(d.day!=null){S.day=+d.day;document.querySelectorAll("[data-day]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});return}
   if(!S.db){toast("Sign in to save.");return}
   if(d.log)return openLog(d.log,!!d.yday);
+  if(d.chore)return openChore(d.chore);
+  if(t.id==="cGo")return submitChore(d.act);
+  if(d.crm!=null){draft=readSettings();draft.chores.splice(+d.crm,1);S.cfg=draft;render();S.cfg=S.saved||DEF;return}
+  if(t.id==="addCh"){draft=readSettings();draft.chores.push({id:"ch_"+Date.now().toString(36),name:"New bonus job",pts:1});S.cfg=draft;render();S.cfg=S.saved||DEF;return}
   if(t.id==="fGo")return submit(d.act);
   if(d.pt){if(!ready())return;if(!S.parent)return;const n=Math.round(num($("#adjN")?.value,0)*2)/2,why=($("#adjR")?.value||"").trim().slice(0,200);
     if(!(n>0)||n>100){toast("Enter points between 0.5 and 100.");$("#adjN")?.focus();return}
