@@ -41,6 +41,7 @@ nav button{flex:1 0 auto;background:none;border:0;color:var(--mute);font:600 15p
 nav button.on{color:var(--ink);border-color:var(--sun)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
 .habit{background:none;border:0;padding:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.sv{border-color:var(--sun)}.svh{font:800 18px Outfit,sans-serif}.svbar{height:16px;border-radius:10px;background:var(--line);margin:10px 0 8px;overflow:hidden}.svbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#f2581b,#f5b301);transition:width .6s}
 .steps ol{margin:8px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .habit .dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Outfit,sans-serif;border:2px dashed var(--line);color:var(--mute)}
 .habit.pending .dot{border:2px solid var(--pend);color:var(--pend)}
@@ -391,6 +392,31 @@ function reviewCtl(e){
 function factCard(){const i=Math.floor(toU(today())/864e5)%FACTS.length,f=FACTS[i];return `<div class="fact"><b>Brain fact of the day</b>${esc(f.t)}${srcL(f)}</div>`}
 
 /* ---------- views ---------- */
+function saveStats(){
+  const g=S.sv;if(!g)return null;const amt=clamp(num(g.amount),1,100000),now=weekOf(today());let wk=weekOf(g.date),got=0,pend=0,n=0;
+  while(wk<=now&&n<520){const w=week(wk);got+=w.cash;pend+=w.pend;wk=addDays(wk,7);n++}
+  const left=Math.max(0,amt-got),pace=n?got/n:0;
+  return {title:String(g.title||""),amt,got:Math.min(got,amt),pend,left,pct:Math.min(100,got/amt*100),weeks:left>0&&pace>0?Math.ceil(left/pace):null,done:got>=amt,since:g.date};
+}
+function saveForm(g){return `<label for="svT">What do you want?</label><input id="svT" maxlength="60" placeholder="e.g. Concert tickets, new shoes, AirPods" value="${esc(g?g.title:"")}">
+  <label for="svA">How much does it cost? ($)</label><input id="svA" type="number" min="1" max="100000" step="1" inputmode="decimal" placeholder="e.g. 150" value="${esc(g?g.amount:"")}">
+  <div class="row" style="margin-top:10px"><button class="btn" id="svGo">${g?"Save":"Set my goal"}</button>${g?`<button class="btn ghost" id="svNew">Start over with a new goal</button>`:""}</div>`}
+function saveCard(){
+  if(!(at(today()).cap>0))return "";const s=saveStats();
+  if(!s)return S.parent?"":`<div class="card sv"><b class="svh">🎯 What are you working for?</b><p class="sub" style="margin:4px 0 0">Pick something you actually want. Every habit, job and lesson moves you closer to it.</p>${saveForm(null)}</div>`;
+  return `<div class="card sv"><div class="row"><b class="svh grow">${s.done?"🎉":"🎯"} ${S.parent?esc(K())+" is saving for":"Saving for"}: ${esc(s.title)}</b></div>
+  <div class="svbar"><i style="width:${s.pct.toFixed(1)}%"></i></div>
+  <div class="row"><b class="grow">${money(s.got)} of ${money(s.amt)}</b><span class="sub">${Math.floor(s.pct)}%</span></div>
+  <p class="sub" style="margin:6px 0 0">${s.done?(S.parent?"Goal reached.":"You earned it. That's what work does. Pick your next one."):`${money(s.left)} to go${s.weeks?` · about ${s.weeks} more week${s.weeks>1?"s":""} at this pace`:""}${s.pend>0?` · ${money(s.pend)} waiting for approval`:""}`}</p>
+  <p class="sub" style="margin:4px 0 0">Counts what ${S.parent?esc(K())+" has":"you've"} earned since ${esc(fmtShort(weekOf(s.since)))}, after rewards ${S.parent?"bought":"you bought"}.</p>
+  ${S.parent?"":`<details style="margin-top:8px"><summary>${s.done?"Pick a new goal":"Change my goal"}</summary>${saveForm(S.sv)}</details>`}</div>`;
+}
+async function saveGoal(fresh){
+  const t=($("#svT")?.value||"").trim().slice(0,60),a=Math.round(num($("#svA")?.value,0));
+  if(t.length<2){toast("Type what you're saving for.");return}if(!(a>=1&&a<=100000)){toast("Enter what it costs in dollars.");return}
+  const keep=S.sv&&!fresh;
+  try{await save("save_goal",{act:"save",title:t,amount:a,date:keep?S.sv.date:today(),ts:keep?num(S.sv.ts,Date.now()):Date.now(),by:S.me||"",pts:0,note:""});toast(keep?"Goal updated.":"Goal set. Go get it.");if(!keep)confetti()}catch(e){toast("Couldn't save. Try again.")}
+}
 function nextAction(){
   const d=today(),open=dailyActs().filter(a=>!S.entries.some(e=>e.act===a.id&&e.date===d&&st(e)!=="no"));
   if(open.length)return `<div class="card" style="border-color:var(--sun)"><b>Next up:</b> ${esc(open[0].name)} <span class="sub">· ${open.length} habit${open.length>1?"s":""} left today</span></div>`;
@@ -400,7 +426,7 @@ function nextAction(){
 function askBanner(){if(S.parent)return "";const d=today();const q=S.entries.filter(e=>st(e)==="ask"&&!(isDailyAct(e.act)&&e.date===d));return q.length?`<h2>${esc(P())} has a question</h2>`+q.map(e=>entryCard(e)).join(""):""}
 function vToday(){
   const d=today(),y=addDays(d,-1),acts=dailyActs(),w=week(weekOf(d));
-  return `<h2>Today, ${esc(fmtD(d))}</h2><p class="sub">Tap a habit, add a quick note, and it goes to ${esc(P())}.${num(at(d).bonus)>0?` Get every habit approved today for a +${at(d).bonus} perfect-day bonus.`:""}</p>`+(S.parent?"":nextAction())+askBanner()+weekAdjCard()+
+  return `<h2>Today, ${esc(fmtD(d))}</h2><p class="sub">Tap a habit, add a quick note, and it goes to ${esc(P())}.${num(at(d).bonus)>0?` Get every habit approved today for a +${at(d).bonus} perfect-day bonus.`:""}</p>`+(S.parent?"":nextAction())+saveCard()+askBanner()+weekAdjCard()+
   acts.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];const s=e?st(e):"";
     if(e&&s==="ask"&&!S.parent)return entryCard(e);
     const ye=S.entries.some(x=>x.act===a.id&&x.date===y&&st(x)!=="no");
@@ -632,7 +658,7 @@ function vHow(){
   ${li("+","<b>Bonus points</b> for going above and beyond: a great attitude, helping without being asked, doing the hard thing.")}
   ${li("−","<b>Points taken away</b> when a family rule is broken, like a log that wasn't true, disrespect, or ignoring a limit.")}
   <p>Every change comes with a reason ${me} can read, right on the Today page. Points taken away come out of this week's total, and ${S.parent?"they":"you"} can always earn them back.</p></div>
-  <div class="card"><h3 class="hwh">5. Spend it or cash it</h3><p>Open <b>Rewards</b> to trade points for things ${me} want${S.parent?"s":""}${c.rewards&&c.rewards.length?`, like ${c.rewards.slice(0,3).map(r=>`${esc(r.name)} (${esc(r.cost)} pts)`).join(", ")}`:""}. ${cap>0?`Whatever is left at the end of the week is paid out in cash, $1 for each point.`:""}</p>
+  <div class="card"><h3 class="hwh">5. Spend it or cash it</h3><p>${cap>0?`Set a <b>goal</b> at the top of the Today page: something ${me} actually want${S.parent?"s":""}. The bar fills as ${me} earn${S.parent?"s":""}. `:""}Open <b>Rewards</b> to trade points for things ${me} want${S.parent?"s":""}${c.rewards&&c.rewards.length?`, like ${c.rewards.slice(0,3).map(r=>`${esc(r.name)} (${esc(r.cost)} pts)`).join(", ")}`:""}. ${cap>0?`Whatever is left at the end of the week is paid out in cash, $1 for each point.`:""}</p>
   ${cap>0?`<p class="sub">Earn more than ${money(cap)} in a week? The extra still counts as XP toward ${my} level.</p>`:""}</div>
   <div class="card"><h3 class="hwh">6. Streaks and levels</h3><p><b>Never miss twice.</b> One off day keeps a streak alive. Two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>
   <p>Every point is also <b>XP</b>. XP never goes down, even when points are taken away, so ${my} level only goes up: ${LEVELS.map(l=>esc(l[1])).join(" → ")}.</p></div>
@@ -790,6 +816,8 @@ document.addEventListener("click",async ev=>{
   if(!S.db){toast("Sign in to save.");return}
   if(d.log)return openLog(d.log,!!d.yday);
   if(d.chore)return openChore(d.chore);
+  if(t.id==="svGo")return saveGoal(!S.sv||saveStats()?.done);
+  if(t.id==="svNew")return saveGoal(true);
   if(t.id==="cGo")return submitChore(d.act);
   if(d.crm!=null){draft=readSettings();draft.chores.splice(+d.crm,1);S.cfg=draft;render();S.cfg=S.saved||DEF;return}
   if(t.id==="addCh"){draft=readSettings();draft.chores.push({id:"ch_"+Date.now().toString(36),name:"New bonus job",pts:1});S.cfg=draft;render();S.cfg=S.saved||DEF;return}
@@ -871,7 +899,7 @@ render();
   const done=(k,m)=>{if(!m||!m.fromCache)S.loaded[k]=true;if(ready()){clearTimeout(timer);if(S.err.startsWith("Can't reach"))S.err=""}if(!keepSettings())render()};
   db.doc("config/main").onSnapshot(s=>{S.saved=s.exists?merge(s.data()):null;S.cfg=S.saved||DEF;done("config",s.metadata)},fail("config"));
   /* Generous limit so history doesn't fall off (about 25 years of daily use). Paid weeks also keep their own snapshot. */
-  db.collection("entries").orderBy("ts","desc").limit(1000).onSnapshot(s=>{const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date)&&typeof e.act==="string");S.fb=all.filter(e=>e.act==="fb");S.entries=all.filter(e=>e.act!=="fb");done("entries",s.metadata)},fail("entries"));
+  db.collection("entries").orderBy("ts","desc").limit(1000).onSnapshot(s=>{const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date)&&typeof e.act==="string");S.fb=all.filter(e=>e.act==="fb");S.sv=all.find(e=>e.id==="save_goal"&&e.act==="save")||null;S.entries=all.filter(e=>e.act!=="fb"&&e.act!=="save");done("entries",s.metadata)},fail("entries"));
   db.collection("reviews").onSnapshot(s=>{const r={};s.docs.forEach(d=>r[d.id]=d.data());S.reviews=r;done("reviews",s.metadata)},fail("reviews"));
   db.collection("redemptions").orderBy("ts","desc").limit(1000).onSnapshot(s=>{S.reds=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>isKey(e.date));done("reds",s.metadata)},fail("reds"));
   db.collection("paid").onSnapshot(s=>{const p={};s.docs.forEach(d=>p[d.id]=d.data());S.paid=p;done("paid",s.metadata)},fail("paid"));
