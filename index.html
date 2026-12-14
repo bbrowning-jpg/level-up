@@ -157,7 +157,8 @@ fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);bor
 <div id="gate" hidden><div class="box">
   <h1>Level Up</h1><p>Sign in with your first name and the password your parent gave you.</p>
   <label for="gWho">First name</label><input id="gWho" autocomplete="username" autocapitalize="none" spellcheck="false">
-  <label for="gPw">Password</label><input id="gPw" type="password" autocomplete="current-password" minlength="6">
+  <label for="gPw">Password</label><input id="gPw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="6">
+  <label for="gShow" style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-weight:400"><input id="gShow" type="checkbox" style="width:auto;min-height:0;margin:0" onchange="document.getElementById('gPw').type=this.checked?'text':'password'"> Show password</label>
   <button id="gGo">Sign in</button>
   <div class="err" id="gErr" role="alert"></div>
 </div></div>
