@@ -43,6 +43,7 @@ nav button.on{color:var(--ink);border-color:var(--sun)}
 .habit{background:none;border:0;padding:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .sv{border-color:var(--sun)}.svh{font:800 18px Outfit,sans-serif}.svbar{height:16px;border-radius:10px;background:var(--line);margin:10px 0 8px;overflow:hidden}.svbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#f2581b,#f5b301);transition:width .6s}
 .nw{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;margin-top:10px;background:var(--card);border:1px solid var(--line)}.nw.pos{border-color:var(--ok)}.nw.neg{border-color:var(--no)}.nwp{flex:none;min-width:44px;text-align:center;font:800 20px Outfit,sans-serif}
+#ci{position:fixed;inset:0;z-index:45;background:var(--bg,#fff);display:grid;place-items:center;padding:20px;overflow:auto}.cibox{max-width:420px;width:100%;text-align:center}.cibox label{text-align:left}.cie{font-size:56px;line-height:1}.ciq{font:800 22px/1.25 Outfit,sans-serif;margin:14px 0 6px}.cit{margin:0 0 14px}.ciq2{font-size:18px;margin-top:20px}#ci{place-items:start center}#ci .btn.on{background:var(--sun);border-color:var(--sun);color:#1b1230}#ciMore{margin-top:18px}
 .steps ol{margin:8px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .habit .dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Outfit,sans-serif;border:2px dashed var(--line);color:var(--mute)}
 .habit.pending .dot{border:2px solid var(--pend);color:var(--pend)}
@@ -283,7 +284,7 @@ const approved=()=>{const t=today();if(apMemo&&apMemo.e===S.entries&&apMemo.r===
     const e=byId.get(id)||(isKey(r.date)&&typeof r.act==="string"?{id,act:r.act,date:r.date,hours:r.hours,pts:r.pts}:null);
     if(e&&st(e)==="ok"&&isKey(dateOf(e))&&dateOf(e)<=t)out.push(e)}
   apMemo={e:S.entries,r:S.reviews,t,v:out};return out};
-const expPts=e=>{const a=act(e.act);if(e.act==="screen"&&e.hours!=null&&e.hours!=="")return screenPts(num(e.hours,99));if(e.skill)return clamp(num(cfg().skillPts,5),0,100);if(e.act==="goal")return clamp(num(cfg().goalPts,10),0,100);return a?clamp(num(a.pts),0,100):clamp(num(e.pts),0,100)};
+const expPts=e=>{if(e.miss)return 0;const a=act(e.act);if(e.act==="screen"&&e.hours!=null&&e.hours!=="")return screenPts(num(e.hours,99));if(e.skill)return clamp(num(cfg().skillPts,5),0,100);if(e.act==="goal")return clamp(num(cfg().goalPts,10),0,100);return a?clamp(num(a.pts),0,100):clamp(num(e.pts),0,100)};
 const isDailyAct=id=>{const a=act(id);return a&&(a.kind==="daily"||a.kind==="screen")};
 
 /* ---------- screen time ---------- */
@@ -320,7 +321,7 @@ function level(){const xp=lifetime();let i=0;while(i<LEVELS.length-1&&xp>=LEVELS
 /* ---------- streaks: one rule everywhere ----------
    approved (or pending, shown as provisional) = a successful day; excused keeps the streak without adding;
    one missed day is forgiven, two in a row resets; declined counts as missed; future days never count. */
-function dayMap(id,okOnly){const m={},t=today();for(const e of S.entries){if(actOf(e)!==id)continue;const d=dateOf(e);if(!isKey(d)||d>t)continue;const s=st(e);
+function dayMap(id,okOnly){const m={},t=today();for(const e of S.entries){if(actOf(e)!==id||e.miss)continue;const d=dateOf(e);if(!isKey(d)||d>t)continue;const s=st(e);
   if(s==="ok"||(!okOnly&&s==="pending"))m[d]="done";else if(s==="ex"&&m[d]!=="done")m[d]="ex"}return m}
 function streak(id,okOnly){const m=dayMap(id,okOnly);let d=today(),n=0,miss=0;if(!m[d])d=addDays(d,-1);
   for(let i=0;i<800;i++){const v=m[d];if(v==="done"){n++;miss=0}else if(v==="ex"){miss=0}else if(++miss>=2)break;d=addDays(d,-1)}return n}
@@ -369,13 +370,13 @@ function tabs(){
 }
 const rechk=e=>{const r=rev(e);return !!(r&&r.status==="ask"&&num(e.answeredTs)>num(r.ts))};
 const label=(e,s)=>(s==="pending"&&rechk(e)?(S.parent?"Answered, re-check":"Waiting for re-check"):{pending:S.parent?"Waiting for you":`Waiting for ${P()}`,ok:`+${ptsOf(e)} approved`,no:"Not yet",ask:S.parent?`Waiting on ${K()}`:`Answer ${P()}'s question`,ex:"Excused, streak safe"}[s]||s);
-function entryTitle(e){if(e.lesson){const l=LIB.find(x=>x.id===e.lesson);return "Lesson: "+(l?l.t:e.topic||"")}if(e.skill){const k=SKILLS.find(x=>x.id===e.skill);return "Skill: "+(k?k.t:e.skill)}if(e.act==="goal")return "Goal: "+(e.title||"");if(e.act==="idea")return "Reward idea: "+(e.title||"");const a=act(e.act);return a?a.name:e.act}
+function entryTitle(e){if(e.lesson){const l=LIB.find(x=>x.id===e.lesson);return "Lesson: "+(l?l.t:e.topic||"")}if(e.skill){const k=SKILLS.find(x=>x.id===e.skill);return "Skill: "+(k?k.t:e.skill)}if(e.act==="goal")return "Goal: "+(e.title||"");if(e.act==="idea")return "Reward idea: "+(e.title||"");const a=act(e.act);return (a?a.name:e.act)+(e.miss?" (missed)":"")}
 function entryCard(e,opts={}){
   const s=st(e),r=rev(e);
   const extra=[e.lesson||e.skill||["goal","idea"].includes(e.act)?"":e.topic,["goal","idea"].includes(e.act)?"":e.title,e.hours!=null&&e.hours!==""?`${e.hours} hrs`:""].filter(Boolean).join(" · ");
   const parts=Array.isArray(e.qa)?e.qa.map(x=>Array.isArray(x)?{q:x[0],a:x[1]}:x).filter(x=>x&&x.a).map(x=>[String(x.q||""),String(x.a)]):[["What I learned",e.a1],["What made me think",e.a2],["How I'd use it",e.a3]].filter(x=>x[1]);
   return `<div class="card"><div class="row"><b class="grow">${esc(entryTitle(e))}</b><span class="tag ${s}">${esc(label(e,s))}</span></div>
-  <div class="sub">${esc(fmtD(e.date))}${extra?" · "+esc(extra):""}</div>
+  <div class="sub">${esc(fmtD(e.date))}${extra?" · "+esc(extra):""}${e.ci&&e.ts?" · checked in at "+esc(new Date(e.ts).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",timeZone:cfg().tz||"America/Chicago"})):""}</div>
   ${e.quiz&&typeof e.quiz==="object"?`<p class="qzok">Quiz: ${esc(e.quiz.score)} of ${esc(e.quiz.of||5)}${num(e.quiz.tries)>1?` · passed on try ${esc(e.quiz.tries)}`:" · first try"}</p>`:""}
   ${e.vr?`<p class="qzok">Video: started it over ${esc(e.vr==="0"?"0 times":e.vr==="1"?"1 time":e.vr+" times")}</p>`:""}
   ${parts.length?parts.map(x=>`<p class="note"><b>${esc(x[0])}</b><br>${esc(x[1])}</p>`).join(""):e.note?`<p class="note">${esc(e.note)}</p>`:""}
@@ -442,6 +443,36 @@ function news(){
   <div class="row" style="margin-top:16px"><button class="btn grow" data-close>Got it</button></div>`,"While you were away");
   if(items.some(x=>x.good))confetti();
 }
+/* Daily wake-up check-in: the kid answers before anything else each day. */
+const CIQ=[["scroll","Did you scroll on your phone before you got out of bed?","Yes, I scrolled","No, I got up first","Phone before getting up"],["sun","Yesterday, did you get outside in the sunlight?","Yes","No","Sunlight yesterday"],["ex","Yesterday, did you get any exercise?","Yes","No","Exercise yesterday"],["better","Yesterday, did you feel better about yourself after doing something earned, like the dishes or your lesson?","Yes, I noticed it","Not really","Felt better after something earned"],["bible","Did you read your Bible yesterday?","Yes","No","Read Bible yesterday",1],["pray","Did you pray yesterday?","Yes","No","Prayed yesterday",1]];
+const ciQs=()=>CIQ.filter(q=>!q[5]||cfg().faith!==false);
+const ciAns=el=>{try{return JSON.parse(el.dataset.sc||"{}")}catch(e){return {}}},ciDone=el=>!!el.dataset.ans&&ciQs().every(q=>ciAns(el)[q[0]]);
+function checkin(){
+  let el=$("#ci");const a=act("wake"),d=today();
+  const need=!S.parent&&S.db&&S.loaded.entries&&S.loaded.config&&a&&a.kind==="daily"&&!S.entries.some(e=>e.act==="wake"&&e.date===d);
+  if(!need){if(el)el.remove();return}
+  if(el&&el.dataset.day===d)return;if(el)el.remove();
+  el=document.createElement("div");el.id="ci";el.dataset.day=d;el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Morning check-in");
+  el.innerHTML=`<div class="cibox"><div class="cie">☀️</div><h2>Morning check-in</h2><p class="sub">${esc(fmtD(d))}</p>
+  <p class="ciq">Before anything else: did you get up on time today?</p><p class="cit">Your target: <b>${esc(a.name)}</b></p>
+  <div class="row" role="group" aria-label="Did you get up on time?"><button class="btn ghost grow" data-ci="yes" aria-pressed="false">Yes, I did</button><button class="btn ghost grow" data-ci="no" aria-pressed="false">No, not today</button></div>
+  <p class="sub" id="ciMsg"></p>
+  ${ciQs().map(q=>`<p class="ciq ciq2">${esc(q[1])}</p><div class="row" role="group" aria-label="${esc(q[1])}"><button class="btn ghost grow" data-cs="yes" data-ck="${q[0]}" aria-pressed="false">${esc(q[2])}</button><button class="btn ghost grow" data-cs="no" data-ck="${q[0]}" aria-pressed="false">${esc(q[3])}</button></div>`).join("")}
+  <div id="ciMore" hidden><label for="ciT">What time did you get up?</label><input id="ciT" type="time">
+  <button class="btn" id="ciGo" style="width:100%;margin-top:10px">Send to ${esc(P())}</button></div>
+  <p class="sub" style="margin-top:14px">Be honest. ${esc(P())} see${/&| and /i.test(P())?"":"s"} your answer and the time you checked in. An honest "no" is always better than a fake "yes".</p></div>`;
+  document.body.appendChild(el);
+}
+async function sendCheckin(){
+  const el=$("#ci");if(!el)return;const ans=el.dataset.ans,sc=ciAns(el),a=act("wake"),tv=$("#ciT").value;
+  if(!ciDone(el)){toast("Answer every question first.");return}if(!/^\d\d:\d\d$/.test(tv)){toast("Enter the time you got up.");return}
+  const [H,M]=tv.split(":").map(Number),t12=`${H%12||12}:${String(M).padStart(2,"0")} ${H<12?"AM":"PM"}`,yes=ans==="yes",date=today();
+  const docId=stableId(`wake_${date}`);if(!docId){el.remove();return}
+  const go=$("#ciGo");go.disabled=true;go.textContent="Sending…";
+  try{await save(docId,{act:"wake",date,note:(yes?`Up on time. Got up at ${t12}.`:`Not on time today. Got up at ${t12}.`)+" "+ciQs().map(q=>`${q[4]}: ${sc[q[0]]==="yes"?"yes":"no"}.`).join(" "),ci:true,...Object.fromEntries(ciQs().map(q=>[q[0],sc[q[0]]==="yes"])),...(yes?{}:{miss:true}),ts:Date.now(),by:S.me||"",pts:yes?clamp(num(a.pts),0,100):0});
+    el.remove();if(yes){confetti();toast(`Nice. +${a.pts} once ${P()} approves.`)}else toast("Thanks for being honest. Tomorrow is a new shot.")}
+  catch(e){go.disabled=false;go.textContent="Send to "+P();toast("Couldn't save. Check your connection and try again.")}
+}
 function nextAction(){
   const d=today(),open=dailyActs().filter(a=>!S.entries.some(e=>e.act===a.id&&e.date===d&&st(e)!=="no"));
   if(open.length)return `<div class="card" style="border-color:var(--sun)"><b>Next up:</b> ${esc(open[0].name)} <span class="sub">· ${open.length} habit${open.length>1?"s":""} left today</span></div>`;
@@ -456,8 +487,8 @@ function vToday(){
     if(e&&s==="ask"&&!S.parent)return entryCard(e);
     const ye=S.entries.some(x=>x.act===a.id&&x.date===y&&st(x)!=="no");
     const pts=a.kind==="screen"?(e?`+${ptsOf(e)}`:`+${plan().pts}`):`+${a.pts}`,sk=streak(a.id);
-    return `<div class="card"><button class="habit ${s}" data-log="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${s==="ok"?"✓":esc(pts)}</span>
-    <span class="t"><b>${esc(a.name)}</b><small>${s==="pending"?"Waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused, streak is safe":a.kind==="screen"?`Target ${fmtH(plan().target)}: at or under = +${plan().pts}, within an hour = +1`:"Tap to log with a quick note"}</small></span>${sk?`<span class="streak">${sk} day${sk>1?"s":""}</span>`:""}</button>
+    return `<div class="card"><button class="habit ${s}" data-log="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${e&&e.miss&&s!=="no"?"–":s==="ok"?"✓":esc(pts)}</span>
+    <span class="t"><b>${esc(a.name)}</b><small>${e&&e.miss&&s!=="no"?"Missed today. Honest answer logged.":s==="pending"?"Waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused, streak is safe":a.kind==="screen"?`Target ${fmtH(plan().target)}: at or under = +${plan().pts}, within an hour = +1`:"Tap to log with a quick note"}</small></span>${sk?`<span class="streak">${sk} day${sk>1?"s":""}</span>`:""}</button>
     ${!S.parent&&!ye?`<button class="btn ghost" style="min-height:36px;padding:0 12px;font-size:14px;margin-top:8px" data-log="${esc(a.id)}" data-yday="1">Log yesterday</button>`:""}
     ${e&&(e.note||rev(e)?.comment)?`<details class="log"><summary>See log</summary>${e.note?`<p>${esc(e.note)}</p>`:""}${e.hours!=null&&e.hours!==""?`<p>${esc(e.hours)} hrs</p>`:""}${rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</details>`:""}
     ${WHY[a.id]?`<details><summary>Why it works</summary><p>${esc(WHY[a.id].t)}</p>${srcL(WHY[a.id])}</details>`:""}</div>`}).join("")+
@@ -689,6 +720,7 @@ function vHow(){
   ${cap>0?`<p class="sub">Earn more than ${money(cap)} in a week? The extra still counts as XP toward ${my} level.</p>`:""}</div>
   <div class="card"><h3 class="hwh">6. Streaks and levels</h3><p><b>Never miss twice.</b> One off day keeps a streak alive. Two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>
   <p>Every point is also <b>XP</b>. XP never goes down, even when points are taken away, so ${my} level only goes up: ${LEVELS.map(l=>esc(l[1])).join(" → ")}.</p></div>
+  <div class="card"><h3 class="hwh">Every morning: check in first</h3><p>The first time ${me} open${S.parent?"s":""} the app each day, it asks ${ciQs().length+1} quick questions, starting with <b>did you get up on time?</b> ${S.parent?esc(K())+" taps":"Tap"} an answer for each and enter the time. The rest (phone in bed, sunlight, exercise, feeling better after something earned${cfg().faith!==false?", Bible and prayer":""}) are just for honesty. They don't change points. Yes earns the wake-up point once it's approved. No earns nothing, but an honest no is respected.</p></div>
   <div class="card"><h3 class="hwh">The one rule</h3><p><b>Be honest.</b> The app runs on trust. An honest "I missed it today" is always better than a log that isn't true.</p></div>`+fbSection();
 }
 function fbCard(e){const r=S.reviews[e.id];
@@ -731,7 +763,7 @@ function render(){
   hero();tabs();
   if(!S.parent&&(S.tab==="parent"||S.tab==="settings"))S.tab="today";
   const v={how:vHow,today:vToday,learn:vLearn,wins:vWins,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
-  $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();news();
+  $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();checkin();news();
 }
 
 /* ---------- logging ---------- */
@@ -843,6 +875,9 @@ document.addEventListener("click",async ev=>{
   if(d.day!=null){S.day=+d.day;document.querySelectorAll("[data-day]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});return}
   if(!S.db){toast("Sign in to save.");return}
   if(d.log)return openLog(d.log,!!d.yday);
+  if(d.ci){const el=$("#ci");el.dataset.ans=d.ci;el.querySelectorAll("[data-ci]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});$("#ciMore").hidden=!ciDone(el);$("#ciMsg").textContent=d.ci==="yes"?"":"That's okay. Logging it honestly still counts for something.";return}
+  if(d.cs){const el=$("#ci"),o=ciAns(el);o[d.ck]=d.cs;el.dataset.sc=JSON.stringify(o);t.parentNode.querySelectorAll("[data-cs]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});$("#ciMore").hidden=!ciDone(el);if(ciDone(el))$("#ciMore").scrollIntoView({block:"center",behavior:"smooth"});return}
+  if(t.id==="ciGo")return sendCheckin();
   if(d.chore)return openChore(d.chore);
   if(t.id==="svGo")return saveGoal(!S.sv||saveStats()?.done);
   if(t.id==="svNew")return saveGoal(true);
