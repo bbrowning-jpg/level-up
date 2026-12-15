@@ -35,6 +35,17 @@ h2{font-size:22px;margin:22px 0 10px}
 .meter b{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.35);border-radius:9px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
 .chip{background:rgba(255,255,255,.2);border-radius:20px;padding:4px 11px}
+.hero{background:linear-gradient(180deg,#1b1c20,#232428);color:#f3efe6;padding:30px 20px 28px;border-bottom:1px solid #3a372f}
+.hi{font:600 12px Inter,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#d9c59a;opacity:1}.hi em{font-style:normal;color:#8f8a7d;letter-spacing:.12em}
+.ident{font:italic 400 15px/1.4 Georgia,"Times New Roman",serif;color:#b9b3a4;opacity:1;margin-top:10px}
+.big{margin-top:26px;gap:12px}.big .num{font:300 clamp(56px,15vw,76px)/1 Outfit,sans-serif;letter-spacing:-.02em;color:#f6f1e4}.big span{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#8f8a7d;opacity:1}
+.meter{height:3px;border-radius:2px;background:#3b3a37;margin:22px 0 0;overflow:visible}.meter i{background:linear-gradient(90deg,#d9c59a,#f0e2bd);border-radius:2px}.meter b{background:#6b6453;border-radius:2px}
+.marks{position:relative;height:30px;font-size:11px;letter-spacing:.06em;color:#6f6b62}.marks span{position:absolute;top:0;transform:translateX(-100%);padding-top:10px}.marks span:before{content:"";position:absolute;right:0;top:-6px;width:1px;height:9px;background:#5a574f}.marks span.on{color:#d9c59a}.marks span.on:before{background:#d9c59a}
+.ahead{font:400 17px/1.4 Georgia,"Times New Roman",serif;color:#ecdcb4;margin:6px 0 22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #3a372f;border-bottom:1px solid #3a372f}.stat{padding:16px 12px 16px 0;display:flex;flex-direction:column;gap:4px}.stat+.stat{border-left:1px solid #3a372f;padding-left:14px}
+.stat small{font:600 10px/1.3 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8f8a7d;min-height:26px}.stat b{font:400 22px/1.15 Outfit,sans-serif;color:#f6f1e4}.stat span{font-size:12.5px;color:#b9b3a4}
+.stat .lbar{height:2px;background:#3b3a37;margin-top:6px}.stat .lbar i{background:#d9c59a}
+.hero .chips{margin-top:14px;gap:6px 18px;font-size:13px;color:#b9b3a4}.hero .chip{background:none;padding:0;border-radius:0}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .in{max-width:640px;margin:0 auto;display:flex;overflow-x:auto}
 nav button{flex:1 0 auto;background:none;border:0;color:var(--mute);font:600 15px Inter,sans-serif;padding:14px 12px;border-bottom:3px solid transparent;min-height:48px;cursor:pointer}
@@ -170,13 +181,18 @@ fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);bor
 <script>window.__gate=new Promise(r=>window.__openGate=r);</script>
 
 <header class="hero"><div class="in">
-<svg class="sunbg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="22" fill="#ffe08a"/><g stroke="#ffe08a" stroke-width="5" stroke-linecap="round"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l8 8M72 72l8 8M80 20l-8 8M28 72l-8 8"/></g></svg>
-<div class="hi" id="hi">Level Up</div>
+<div class="hi" id="hi">Path to Greatness</div>
 <div class="ident" id="ident"></div>
 <div class="big"><div class="num" id="cash">$0</div><span id="capt">earned this week of $100</span></div>
 <div class="meter" aria-hidden="true"><b id="mPend"></b><i id="mBar" style="width:0"></i></div>
+<div class="marks" id="marks" aria-hidden="true"></div>
+<div class="ahead" id="ahead"></div>
+<div class="stats">
+<div class="stat"><small>Show me the money streak</small><b id="msN">0 days</b><span id="msX"></span></div>
+<div class="stat"><small>Level</small><b id="lvlN"></b><span id="lvlX"></span><div class="lbar"><i id="lvlB"></i></div></div>
+<div class="stat"><small>Waiting on approval</small><b id="pendN">$0</b><span id="pendX"></span></div>
+</div>
 <div class="chips" id="chips"></div>
-<div class="lvl"><div class="row"><b id="lvlN" class="grow"></b><span id="lvlX"></span></div><div class="lbar"><i id="lvlB"></i></div></div>
 </div></header>
 <nav><div class="in" id="tabs"></div></nav>
 <main class="wrap" id="main"><p class="empty">Loading…</p></main>
@@ -351,17 +367,24 @@ const words=s=>(String(s||"").trim().match(/\S+/g)||[]).length;
 const secular=(l,f)=>{let v=l[f]||"";if(cfg().faith===false)for(const [a,b] of SECULAR[l.id]||[])v=v.split(a).join(b);return v};
 const fbNew=()=>(S.fb||[]).filter(e=>!S.reviews[e.id]),pendingCount=()=>fbNew().length+S.entries.filter(e=>st(e)==="pending"&&!["goal","idea"].includes(e.act)).length+S.reds.filter(r=>st(r)==="pending").length+S.entries.filter(e=>["goal","idea"].includes(e.act)&&!rev(e)).length;
 
+/* "Show me the money" streak: days in a row with approved earnings (today may still be open). */
+function moneyStreak(){const by={};for(const e of approved()){const p=ptsOf(e);if(p>0)by[dateOf(e)]=(by[dateOf(e)]||0)+p}for(const a of adjs())if(a.pts>0)by[a.date]=(by[a.date]||0)+a.pts;
+  let d=today(),n=0,total=0;if(!by[d])d=addDays(d,-1);while(by[d]&&n<3660){n++;total+=by[d];d=addDays(d,-1)}return {n,total}}
 function hero(){
   const w=week(weekOf(today())),c=cfg(),L=level();
-  $("#hi").textContent=S.parent?`${K()}'s week (parent view)`:`Hey ${K()}`;
+  $("#hi").innerHTML=`${esc(K())}${/s$/i.test(K())?"'":"'s"} Path to Greatness${S.parent?`<em> · parent view</em>`:""}`;
   $("#ident").textContent=c.identity?`"${c.identity}"`:"";
   $("#cash").textContent=money(w.capped);
-  $("#capt").textContent=w.cap>0?`earned this week of ${money(w.cap)}${w.paid?" · paid":""}`:"points this week (money is off)";
+  $("#capt").textContent=w.cap>0?`earned this week${w.paid?" · paid":""}`:"points this week (money is off)";
+  const left=Math.max(0,w.cap-w.capped);$("#ahead").textContent=w.cap>0?(left>0?`${money(left)} still up for grabs this week`:`Weekly max reached. Everything extra now builds your level.`):"";
+  $("#marks").innerHTML=w.cap>0?[.25,.5,.75,1].map(f=>`<span class="${w.capped>=w.cap*f?"on":""}" style="left:${f*100}%">${esc(money(w.cap*f))}</span>`).join(""):"";
+  const ms=moneyStreak();$("#msN").textContent=`${ms.n} day${ms.n===1?"":"s"}`;$("#msX").textContent=ms.n?`${money(ms.total)} earned in a row`:"Earn today to start it";
+  $("#pendN").textContent=w.cap>0?money(w.pend):String(w.pend);$("#pendX").textContent=w.pend?(S.parent?"Open Approve to review":`${P()} will review it`):"Nothing waiting";
   $("#mBar").style.width=(w.cap>0?Math.min(100,w.capped/w.cap*100):0)+"%";
   $("#mPend").style.width=(w.cap>0?Math.min(100,(w.capped+w.pend)/w.cap*100):0)+"%";
-  $("#lvlN").textContent=`Level ${L.n} · ${L.name}`;$("#lvlX").textContent=L.next?`${L.xp} / ${L.next} XP`:`${L.xp} XP`;$("#lvlB").style.width=L.pct+"%";
+  $("#lvlN").textContent=`${L.n} · ${L.name}`;$("#lvlX").textContent=L.next?`${Math.max(0,L.next-L.xp)} XP to Level ${L.n+1}`:`${L.xp} XP · top level`;$("#lvlB").style.width=L.pct+"%";
   const best=Math.max(0,...dailyActs().map(a=>streak(a.id))),g=goodDays(weekOf(today()));
-  $("#chips").innerHTML=[w.pend?`${money(w.pend)} waiting for approval`:"",`Best streak ${best} day${best===1?"":"s"}`,`${g} good day${g===1?"":"s"} this week`,w.bonus?`${money(w.bonus)} perfect-day bonus`:"",w.adj>0?`+${w.adj} bonus from ${P()}`:w.adj<0?`${w.adj} taken away`:"",w.xpOnly?`Weekly max hit · +${w.xpOnly} XP`:""].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+  $("#chips").innerHTML=[best>1?`Best habit streak ${best} days`:"",g>0?`${g} good day${g===1?"":"s"} this week`:"",w.bonus?`${money(w.bonus)} perfect-day bonus`:"",w.adj>0?`+${w.adj} bonus from ${P()}`:w.adj<0?`${w.adj} taken away`:"",w.xpOnly?`Weekly max hit · +${w.xpOnly} XP`:""].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
 }
 function tabs(){
   const t=[["today","Today"],["learn","Learn"],["wins","Wins"],["progress","Progress"],["rewards","Rewards"],["how","How it works"]];
