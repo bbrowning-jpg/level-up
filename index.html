@@ -42,6 +42,7 @@ nav button.on{color:var(--ink);border-color:var(--sun)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
 .habit{background:none;border:0;padding:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .sv{border-color:var(--sun)}.svh{font:800 18px Outfit,sans-serif}.svbar{height:16px;border-radius:10px;background:var(--line);margin:10px 0 8px;overflow:hidden}.svbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#f2581b,#f5b301);transition:width .6s}
+.nw{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;margin-top:10px;background:var(--card);border:1px solid var(--line)}.nw.pos{border-color:var(--ok)}.nw.neg{border-color:var(--no)}.nwp{flex:none;min-width:44px;text-align:center;font:800 20px Outfit,sans-serif}
 .steps ol{margin:8px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .habit .dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Outfit,sans-serif;border:2px dashed var(--line);color:var(--mute)}
 .habit.pending .dot{border:2px solid var(--pend);color:var(--pend)}
@@ -419,6 +420,25 @@ async function saveGoal(fresh){
   const keep=S.sv&&!fresh;
   try{await save("save_goal",{act:"save",title:t,amount:a,date:keep?S.sv.date:today(),ts:keep?num(S.sv.ts,Date.now()):Date.now(),by:S.me||"",pts:0,note:""});toast(keep?"Goal updated.":"Goal set. Go get it.");if(!keep)confetti()}catch(e){toast("Couldn't save. Try again.")}
 }
+/* "While you were away": the kid sees new bonuses, take-aways and reviews the next time the app opens. */
+const seenKey=()=>"lu_seen_"+(S.me||"");let newsDue=true;document.addEventListener("visibilitychange",()=>{if(!document.hidden){newsDue=true;if(S.db)render()}});
+function news(){
+  if(!newsDue||S.parent||!S.db||!S.loaded.reviews||!S.loaded.entries||$("#ci")||$("#sheet").classList.contains("open"))return;newsDue=false;
+  let last=0;try{last=num(localStorage.getItem(seenKey()),0)}catch(e){}
+  const now=Date.now(),from=Math.max(last,now-7*864e5),items=[];
+  for(const a of adjs())if(a.ts>from)items.push({ts:a.ts,good:a.pts>0,html:`<div class="nw ${a.pts<0?"neg":"pos"}"><b class="nwp">${a.pts<0?"−":"+"}${Math.abs(a.pts)}</b><span><b>${a.pts<0?"Points taken away":`Bonus from ${esc(P())}`}</b>${a.why?`<br>${esc(a.why)}`:""}</span></div>`});
+  for(const e of S.entries){const r=rev(e);if(!r||!(num(r.ts)>from)||["goal","idea"].includes(e.act))continue;const s=st(e);
+    if(s==="ok")items.push({ts:num(r.ts),good:ptsOf(e)>0,html:`<div class="nw pos"><b class="nwp">+${ptsOf(e)}</b><span><b>Approved: ${esc(entryTitle(e))}</b>${r.comment?`<br>${esc(P())}: ${esc(r.comment)}`:""}</span></div>`});
+    else if(s==="no")items.push({ts:num(r.ts),good:false,html:`<div class="nw neg"><b class="nwp">↩</b><span><b>Sent back: ${esc(entryTitle(e))}</b>${r.comment?`<br>${esc(P())}: ${esc(r.comment)}`:""}<br>You can try it again.</span></div>`})}
+  if(!items.length)return;
+  items.sort((a,b)=>b.ts-a.ts);try{localStorage.setItem(seenKey(),String(now))}catch(e){}
+  const w=week(weekOf(today()));
+  openSheet(`<div class="row"><h3 class="grow" style="font-size:24px">${items.some(x=>x.good)?"🎉 ":""}While you were away</h3>${closeBtn}</div>
+  <p class="sub">Here's what ${esc(P())} did since you were last here.</p>${items.slice(0,12).map(x=>x.html).join("")}
+  ${w.cap>0?`<p style="margin:14px 0 0"><b>This week so far: ${money(w.capped)}</b> of ${money(w.cap)}</p>`:""}
+  <div class="row" style="margin-top:16px"><button class="btn grow" data-close>Got it</button></div>`,"While you were away");
+  if(items.some(x=>x.good))confetti();
+}
 function nextAction(){
   const d=today(),open=dailyActs().filter(a=>!S.entries.some(e=>e.act===a.id&&e.date===d&&st(e)!=="no"));
   if(open.length)return `<div class="card" style="border-color:var(--sun)"><b>Next up:</b> ${esc(open[0].name)} <span class="sub">· ${open.length} habit${open.length>1?"s":""} left today</span></div>`;
@@ -706,7 +726,7 @@ function render(){
   hero();tabs();
   if(!S.parent&&(S.tab==="parent"||S.tab==="settings"))S.tab="today";
   const v={how:vHow,today:vToday,learn:vLearn,wins:vWins,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
-  $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();
+  $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();news();
 }
 
 /* ---------- logging ---------- */
