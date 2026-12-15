@@ -147,12 +147,36 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:600
 fieldset.qz{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0}fieldset.qz legend{font-weight:600;padding:0 4px}label.qopt{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;padding:10px 6px;font-weight:400;font-size:16px;cursor:pointer;border-radius:10px}label.qopt:has(input:checked){background:color-mix(in srgb,var(--sun,#c2410c) 12%,transparent)}label.qopt input[type=radio]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--sun,#c2410c)}.qzok{color:light-dark(#11713a,#6fe39c);font-weight:600}ol.quiz ul{margin:4px 0 10px;padding-left:18px}
 .con{background:color-mix(in srgb,var(--no) 10%,transparent);border:1px solid color-mix(in srgb,var(--no) 35%,transparent)}.con b{color:var(--no)}
 .log{font-size:14px}.log p{margin:6px 0 0}
+
+/* THEME: charcoal and champagne. Quiet, dark, thin lines, one warm accent. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#17181b;--card:#1f2125;--line:#35332e;--ink:#f3efe6;--mute:#a39e91;--sun:#d9c59a;--sunD:#d9c59a;--sunT:#e0cfa6;--sun2:#c9b07a;--gold:#e6d3a8;--ok:#8fcfae;--no:#e59a9a;--pend:#d9c59a}
+body{background:var(--bg)}
+h2{font:500 21px Outfit,sans-serif;letter-spacing:.01em;margin:28px 0 12px}h3{font-weight:500}
+.card{border-radius:12px;padding:16px;margin:12px 0}
+.btn{background:#d9c59a;color:#1b1c20;border-radius:10px;font-weight:600;letter-spacing:.01em}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #4a4538}.btn.ghost.on{background:#26272c;border-color:#d9c59a}
+.btn.nob{background:transparent;color:var(--no);border:1px solid var(--no)}
+.btn:disabled{opacity:.55}
+nav{background:#17181b;border-bottom:1px solid var(--line)}nav button{font:500 14px Inter,sans-serif;letter-spacing:.04em}nav button.on{color:#e6d3a8;border-color:#d9c59a}
+input,select,textarea{background:#131417;border:1px solid var(--line)}
+.habit .dot{border:1px solid #4a4538;color:#d9c59a;font-weight:600}.habit.ok .dot,.topics span.done{color:#17181b}
+.tag{border-radius:6px;letter-spacing:.03em}
+.lvl{background:#1f2125;border:1px solid #4a4538;color:var(--ink);border-radius:12px}.lvN{font-weight:500}.lvB{height:3px;background:#3b3a37}.lvB i{background:#d9c59a}
+.svbar{height:4px}.svbar i{background:linear-gradient(90deg,#b99c62,#f0e2bd)}
+.hook{background:#1f2125;border:1px solid #6b6453;border-left:3px solid #d9c59a;color:var(--ink);border-radius:12px}.hook .hk1,.hk1{font-weight:500;color:#f0e2bd}.hk3{background:#26272c}
+.fact{background:#1f2125;border-radius:12px}.recap{border:1px solid #6b6453;border-radius:12px}.eb{border:1px solid #6b6453}.eb.won{border-color:var(--ok)}.sv{border-color:#6b6453}
+.sheet{background:rgba(8,8,10,.7)}.sheet .box{background:#1b1c20;border-top:1px solid var(--line)}
+.toast{background:#f3efe6;color:#17181b}
+.cipv,#ci .btn.on,.vr.on{color:#1b1c20}
+.adj.pos>b,.qzok{color:var(--ok)}
+html #gate{background:#17181b}html #gate h1{font-weight:500;letter-spacing:.01em;color:#f3efe6}html #gate select,html #gate input{background:#131417;border:1px solid #35332e}html #gate button{background:#d9c59a;color:#1b1c20;border-radius:10px;font-weight:600}html #gate .alt{background:transparent;color:#f3efe6;border:1px solid #4a4538}html #gate .err{color:#e59a9a}
+.ciq{font-weight:600}.ciq2{font-weight:500}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Level Up">
-<meta name="theme-color" content="#d9480f">
+<meta name="theme-color" content="#1b1c20">
 <script src="config.js"></script>
 <script defer src="app.js"></script>
 </head>
