@@ -43,7 +43,7 @@ nav button.on{color:var(--ink);border-color:var(--sun)}
 .habit{background:none;border:0;padding:0;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .sv{border-color:var(--sun)}.svh{font:800 18px Outfit,sans-serif}.svbar{height:16px;border-radius:10px;background:var(--line);margin:10px 0 8px;overflow:hidden}.svbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#f2581b,#f5b301);transition:width .6s}
 .nw{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;margin-top:10px;background:var(--card);border:1px solid var(--line)}.nw.pos{border-color:var(--ok)}.nw.neg{border-color:var(--no)}.nwp{flex:none;min-width:44px;text-align:center;font:800 20px Outfit,sans-serif}
-#ci{position:fixed;inset:0;z-index:45;background:var(--bg,#fff);display:grid;place-items:center;padding:20px;overflow:auto}.cibox{max-width:420px;width:100%;text-align:center}.cibox label{text-align:left}.cie{font-size:56px;line-height:1}.ciq{font:800 22px/1.25 Outfit,sans-serif;margin:14px 0 6px}.cit{margin:0 0 14px}.ciq2{font-size:18px;margin-top:20px}#ci{place-items:start center}#ci .btn.on{background:var(--sun);border-color:var(--sun);color:#1b1230}#ciMore{margin-top:18px}
+#ci{position:fixed;inset:0;z-index:45;background:var(--bg,#fff);display:grid;place-items:center;padding:20px;overflow:auto}.cibox{max-width:420px;width:100%;text-align:center}.cibox label{text-align:left}.cie{font-size:56px;line-height:1}.ciq{font:800 22px/1.25 Outfit,sans-serif;margin:14px 0 6px}.cit{margin:0 0 14px}.cipv{background:var(--sun);color:#1b1230;border-radius:10px;padding:8px 10px;font-weight:700;margin:0 0 12px}.ciq2{font-size:18px;margin-top:20px}#ci{place-items:start center}#ci .btn.on{background:var(--sun);border-color:var(--sun);color:#1b1230}#ciMore{margin-top:18px}
 .steps ol{margin:8px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .habit .dot{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Outfit,sans-serif;border:2px dashed var(--line);color:var(--mute)}
 .habit.pending .dot{border:2px solid var(--pend);color:var(--pend)}
@@ -450,23 +450,24 @@ const ciAns=el=>{try{return JSON.parse(el.dataset.sc||"{}")}catch(e){return {}}}
 function checkin(){
   let el=$("#ci");const a=act("wake"),d=today();
   const need=!S.parent&&S.db&&S.loaded.entries&&S.loaded.config&&a&&a.kind==="daily"&&!S.entries.some(e=>e.act==="wake"&&e.date===d);
-  if(!need){if(el)el.remove();return}
+  if(!need&&!(S.ciPrev&&a)){if(el)el.remove();return}
   if(el&&el.dataset.day===d)return;if(el)el.remove();
   el=document.createElement("div");el.id="ci";el.dataset.day=d;el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Morning check-in");
-  el.innerHTML=`<div class="cibox"><div class="cie">☀️</div><h2>Morning check-in</h2><p class="sub">${esc(fmtD(d))}</p>
+  el.innerHTML=`<div class="cibox">${S.ciPrev?`<p class="cipv">Preview only. Nothing you tap here is saved.</p>`:""}<div class="cie">☀️</div><h2>Morning check-in</h2><p class="sub">${esc(fmtD(d))}</p>
   <p class="ciq">Before anything else: did you get up on time today?</p><p class="cit">Your target: <b>${esc(a.name)}</b></p>
   <div class="row" role="group" aria-label="Did you get up on time?"><button class="btn ghost grow" data-ci="yes" aria-pressed="false">Yes, I did</button><button class="btn ghost grow" data-ci="no" aria-pressed="false">No, not today</button></div>
   <p class="sub" id="ciMsg"></p>
   ${ciQs().map(q=>`<p class="ciq ciq2">${esc(q[1])}</p><div class="row" role="group" aria-label="${esc(q[1])}"><button class="btn ghost grow" data-cs="yes" data-ck="${q[0]}" aria-pressed="false">${esc(q[2])}</button><button class="btn ghost grow" data-cs="no" data-ck="${q[0]}" aria-pressed="false">${esc(q[3])}</button></div>`).join("")}
   <div id="ciMore" hidden><label for="ciT">What time did you get up?</label><input id="ciT" type="time">
   <button class="btn" id="ciGo" style="width:100%;margin-top:10px">Send to ${esc(P())}</button></div>
-  <p class="sub" style="margin-top:14px">Be honest. ${esc(P())} see${/&| and /i.test(P())?"":"s"} your answer and the time you checked in. An honest "no" is always better than a fake "yes".</p></div>`;
+  <p class="sub" style="margin-top:14px">Be honest. ${esc(P())} see${/&| and /i.test(P())?"":"s"} your answer and the time you checked in. An honest "no" is always better than a fake "yes".</p>${S.ciPrev?`<button class="btn ghost" data-cix="1" style="width:100%;margin-top:12px">Close preview</button>`:""}</div>`;
   document.body.appendChild(el);
 }
 async function sendCheckin(){
   const el=$("#ci");if(!el)return;const ans=el.dataset.ans,sc=ciAns(el),a=act("wake"),tv=$("#ciT").value;
   if(!ciDone(el)){toast("Answer every question first.");return}if(!/^\d\d:\d\d$/.test(tv)){toast("Enter the time you got up.");return}
   const [H,M]=tv.split(":").map(Number),t12=`${H%12||12}:${String(M).padStart(2,"0")} ${H<12?"AM":"PM"}`,yes=ans==="yes",date=today();
+  if(S.ciPrev){S.ciPrev=false;el.remove();toast("Preview only. Nothing was saved.");return}
   const docId=stableId(`wake_${date}`);if(!docId){el.remove();return}
   const go=$("#ciGo");go.disabled=true;go.textContent="Sending…";
   try{await save(docId,{act:"wake",date,note:(yes?`Up on time. Got up at ${t12}.`:`Not on time today. Got up at ${t12}.`)+" "+ciQs().map(q=>`${q[4]}: ${sc[q[0]]==="yes"?"yes":"no"}.`).join(" "),ci:true,...Object.fromEntries(ciQs().map(q=>[q[0],sc[q[0]]==="yes"])),...(yes?{}:{miss:true}),ts:Date.now(),by:S.me||"",pts:yes?clamp(num(a.pts),0,100):0});
@@ -720,7 +721,7 @@ function vHow(){
   ${cap>0?`<p class="sub">Earn more than ${money(cap)} in a week? The extra still counts as XP toward ${my} level.</p>`:""}</div>
   <div class="card"><h3 class="hwh">6. Streaks and levels</h3><p><b>Never miss twice.</b> One off day keeps a streak alive. Two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>
   <p>Every point is also <b>XP</b>. XP never goes down, even when points are taken away, so ${my} level only goes up: ${LEVELS.map(l=>esc(l[1])).join(" → ")}.</p></div>
-  <div class="card"><h3 class="hwh">Every morning: check in first</h3><p>The first time ${me} open${S.parent?"s":""} the app each day, it asks ${ciQs().length+1} quick questions, starting with <b>did you get up on time?</b> ${S.parent?esc(K())+" taps":"Tap"} an answer for each and enter the time. The rest (phone in bed, sunlight, exercise, feeling better after something earned${cfg().faith!==false?", Bible and prayer":""}) are just for honesty. They don't change points. Yes earns the wake-up point once it's approved. No earns nothing, but an honest no is respected.</p></div>
+  <div class="card"><h3 class="hwh">Every morning: check in first</h3><p>The first time ${me} open${S.parent?"s":""} the app each day, it asks ${ciQs().length+1} quick questions, starting with <b>did you get up on time?</b> ${S.parent?esc(K())+" taps":"Tap"} an answer for each and enter the time. The rest (phone in bed, sunlight, exercise, feeling better after something earned${cfg().faith!==false?", Bible and prayer":""}) are just for honesty. They don't change points. Yes earns the wake-up point once it's approved. No earns nothing, but an honest no is respected.</p>${S.parent?`<button class="btn ghost" id="ciPrev" style="width:100%">Preview the check-in</button><p class="sub">Shows you exactly what ${esc(K())} sees. Nothing is saved.</p>`:""}</div>
   <div class="card"><h3 class="hwh">The one rule</h3><p><b>Be honest.</b> The app runs on trust. An honest "I missed it today" is always better than a log that isn't true.</p></div>`+fbSection();
 }
 function fbCard(e){const r=S.reviews[e.id];
@@ -878,6 +879,8 @@ document.addEventListener("click",async ev=>{
   if(d.ci){const el=$("#ci");el.dataset.ans=d.ci;el.querySelectorAll("[data-ci]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});$("#ciMore").hidden=!ciDone(el);$("#ciMsg").textContent=d.ci==="yes"?"":"That's okay. Logging it honestly still counts for something.";return}
   if(d.cs){const el=$("#ci"),o=ciAns(el);o[d.ck]=d.cs;el.dataset.sc=JSON.stringify(o);t.parentNode.querySelectorAll("[data-cs]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-pressed",b===t)});$("#ciMore").hidden=!ciDone(el);if(ciDone(el))$("#ciMore").scrollIntoView({block:"center",behavior:"smooth"});return}
   if(t.id==="ciGo")return sendCheckin();
+  if(d.cix){S.ciPrev=false;$("#ci")?.remove();return}
+  if(t.id==="ciPrev"){S.ciPrev=true;checkin();return}
   if(d.chore)return openChore(d.chore);
   if(t.id==="svGo")return saveGoal(!S.sv||saveStats()?.done);
   if(t.id==="svNew")return saveGoal(true);
