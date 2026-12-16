@@ -173,6 +173,27 @@ input,select,textarea{background:#131417;border:1px solid var(--line)}
 .adj.pos>b,.qzok{color:var(--ok)}
 html #gate{background:#17181b}html #gate h1{font-weight:500;letter-spacing:.01em;color:#f3efe6}html #gate select,html #gate input{background:#131417;border:1px solid #35332e}html #gate button{background:#d9c59a;color:#1b1c20;border-radius:10px;font-weight:600}html #gate .alt{background:transparent;color:#f3efe6;border:1px solid #4a4538}html #gate .err{color:#e59a9a}
 .ciq{font-weight:600}.ciq2{font-weight:500}
+
+/* ux round 1 */
+#signout{display:none!important}
+#slim{display:none}
+header.hero.slim{padding-top:0;padding-bottom:0}
+header.hero.slim .in>*:not(#slim){display:none}
+header.hero.slim #slim{display:block;padding:12px 0;font:500 16px Inter,sans-serif;color:#e6d3a8;letter-spacing:.01em}
+nav .in{overflow-x:visible}
+nav button{flex:1 1 auto;padding:14px 6px;white-space:nowrap;letter-spacing:.01em}
+details.fold{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:4px 14px;font-size:inherit;background:var(--card)}
+details.fold>summary{min-height:48px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--ink);font-weight:600}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"+";margin-left:auto;color:var(--mute);font-size:20px;font-weight:400}
+details.fold[open]>summary::after{content:"\2212"}
+details.fold[open]{padding-bottom:12px}
+details.fold .card{background:transparent}
+details.fold .ybtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.nextlab{font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#d9c59a;margin:14px 0 -4px}
+.habit .dot{font-size:14px}
+.morerow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:4px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.morerow b{display:block}.morerow small{display:block;color:var(--mute);font-size:14px}.morerow i{margin-left:auto;font-style:normal;color:var(--mute);font-size:22px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -219,6 +240,7 @@ html #gate{background:#17181b}html #gate h1{font-weight:500;letter-spacing:.01em
 <div class="stat"><small>Waiting on approval</small><b id="pendN">$0</b><span id="pendX"></span></div>
 </div>
 <div class="chips" id="chips"></div>
+<div id="slim"></div>
 </div></header>
 <nav><div class="in" id="tabs"></div></nav>
 <main class="wrap" id="main"><p class="empty">Loading…</p></main>
@@ -299,6 +321,8 @@ const weekOf=k=>addDays(k,-((dow(k)+6)%7));
 const fmtD=k=>new Date(toU(k)).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const fmtShort=k=>new Date(toU(k)).toLocaleDateString(undefined,{month:"short",day:"numeric",timeZone:"UTC"});
 const money=n=>"$"+(Math.round(n*100)/100).toLocaleString();
+/* Kid-facing amounts: dollars when money is on, plain points when it is off. */
+const cashOn=()=>at(today()).cap>0,dol=n=>cashOn()?money(num(n)):String(n),plus=n=>"+"+dol(n),ptsW=n=>cashOn()?money(num(n)):`${n} point${num(n)===1?"":"s"}`;
 const fmtH=h=>{const m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return H?(M?`${H}h ${M}m`:`${H}h`):`${M}m`};
 
 /* ---------- config history: values in force on a date ---------- */
@@ -404,6 +428,8 @@ function hero(){
   $("#capt").textContent=w.cap>0?`earned this week${w.paid?" · paid":""}`:"points this week (money is off)";
   const left=Math.max(0,w.cap-w.capped);$("#ahead").textContent=w.cap>0?(left>0?`${money(left)} still up for grabs this week`:`Weekly max reached. Everything extra now builds your level.`):"";
   $("#marks").innerHTML=w.cap>0?[.25,.5,.75,1].map(f=>`<span class="${w.capped>=w.cap*f?"on":""}" style="left:${f*100}%">${esc(money(w.cap*f))}</span>`).join(""):"";
+  document.querySelector("header.hero").classList.toggle("slim",S.tab!=="today");
+  $("#slim").textContent=w.cap>0?[`${money(w.capped)} earned`,left>0?`${money(left)} to go`:"weekly max reached",w.pend?`${money(w.pend)} waiting`:""].filter(Boolean).join(" · "):[`${w.capped} points this week`,w.pend?`${w.pend} waiting`:""].filter(Boolean).join(" · ");
   const ms=moneyStreak();$("#msN").textContent=`${ms.n} day${ms.n===1?"":"s"}`;$("#msX").textContent=ms.n?`${money(ms.total)} earned in a row`:"Earn today to start it";
   $("#pendN").textContent=w.cap>0?money(w.pend):String(w.pend);$("#pendX").textContent=w.pend?(S.parent?"Open Approve to review":`${P()} will review it`):"Nothing waiting";
   $("#mBar").style.width=(w.cap>0?Math.min(100,w.capped/w.cap*100):0)+"%";
@@ -413,12 +439,20 @@ function hero(){
   $("#chips").innerHTML=[best>1?`Best habit streak ${best} days`:"",g>0?`${g} good day${g===1?"":"s"} this week`:"",w.bonus?`${money(w.bonus)} perfect-day bonus`:"",w.adj>0?`+${w.adj} bonus from ${P()}`:w.adj<0?`${w.adj} taken away`:"",w.xpOnly?`Weekly max hit · +${w.xpOnly} XP`:""].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
 }
 function tabs(){
-  const t=[["today","Today"],["learn","Learn"],["wins","Wins"],["progress","Progress"],["rewards","Rewards"],["how","How it works"]];
-  if(S.parent){const n=pendingCount();t.push(["parent",`Approve${n?` (${n})`:""}`],["settings","Settings"])}
-  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}" ${S.tab===k?'aria-current="page"':""}>${esc(l)}</button>`).join("");
+  const n=S.parent?pendingCount():0;
+  const t=S.parent?[["parent",`To approve${n?` (${n})`:""}`],["today","Today"],["learn","Learn"],["progress","Progress"],["more","More"]]:[["today","Today"],["learn","Learn"],["progress","Progress"],["rewards","Rewards"],["more","More"]];
+  const cur=t.some(x=>x[0]===S.tab)?S.tab:S.tab==="wins"?"learn":"more";
+  $("#tabs").innerHTML=t.map(([k,l])=>`<button data-tab="${k}" class="${cur===k?"on":""}" ${cur===k?'aria-current="page"':""}>${esc(l)}</button>`).join("");
+}
+function vMore(){
+  const so=document.querySelector("#signout"),who=so?(so.textContent.match(/\((.*)\)/)||[])[1]||"":"";
+  const row=(k,t,x)=>`<div class="card"><button class="morerow" data-tab="${k}"><span><b>${esc(t)}</b><small>${esc(x)}</small></span><i aria-hidden="true">›</i></button></div>`;
+  return `<h2>More</h2>`+(S.parent?row("rewards","Rewards",`What ${K()} can spend on, and what was bought`)+row("settings","Settings","Habits, amounts, rewards, names and lessons"):"")+
+  row("how","How it works",S.parent?"The whole system in one place":"How you earn, spend and level up")+
+  (so?`<div class="card"><button class="btn ghost" id="soGo" style="width:100%">Sign out of Level Up</button>${who?`<div class="sub" style="text-align:center;margin-top:8px">Signed in as ${esc(who)}</div>`:""}</div>`:"");
 }
 const rechk=e=>{const r=rev(e);return !!(r&&r.status==="ask"&&num(e.answeredTs)>num(r.ts))};
-const label=(e,s)=>(s==="pending"&&rechk(e)?(S.parent?"Answered, re-check":"Waiting for re-check"):{pending:S.parent?"Waiting for you":`Waiting for ${P()}`,ok:`+${ptsOf(e)} approved`,no:"Not yet",ask:S.parent?`Waiting on ${K()}`:`Answer ${P()}'s question`,ex:"Excused, streak safe"}[s]||s);
+const label=(e,s)=>(s==="pending"&&rechk(e)?(S.parent?"Answered, re-check":"Waiting for re-check"):{pending:S.parent?"Waiting for you":`Waiting for ${P()}`,ok:`${plus(ptsOf(e))} approved`,no:"Not yet",ask:S.parent?`Waiting on ${K()}`:`Answer ${P()}'s question`,ex:"Excused, streak safe"}[s]||s);
 function entryTitle(e){if(e.lesson){const l=LIB.find(x=>x.id===e.lesson);return "Lesson: "+(l?l.t:e.topic||"")}if(e.skill){const k=SKILLS.find(x=>x.id===e.skill);return "Skill: "+(k?k.t:e.skill)}if(e.act==="goal")return "Goal: "+(e.title||"");if(e.act==="idea")return "Reward idea: "+(e.title||"");const a=act(e.act);return (a?a.name:e.act)+(e.miss?" (missed)":"")}
 function entryCard(e,opts={}){
   const s=st(e),r=rev(e);
@@ -521,7 +555,7 @@ async function sendCheckin(){
   const docId=stableId(`wake_${date}`);if(!docId){el.remove();return}
   const go=$("#ciGo");go.disabled=true;go.textContent="Sending…";
   try{await save(docId,{act:"wake",date,note:(yes?`Up on time. Got up at ${t12}.`:`Not on time today. Got up at ${t12}.`)+" "+ciQs().map(q=>`${q[4]}: ${sc[q[0]]==="yes"?"yes":"no"}.`).join(" "),ci:true,...Object.fromEntries(ciQs().map(q=>[q[0],sc[q[0]]==="yes"])),...(yes?{}:{miss:true}),ts:Date.now(),by:S.me||"",pts:yes?clamp(num(a.pts),0,100):0});
-    el.remove();if(yes){confetti();toast(`Nice. +${a.pts} once ${P()} approves.`)}else toast("Thanks for being honest. Tomorrow is a new shot.")}
+    el.remove();if(yes){confetti();toast(`Nice. ${plus(a.pts)} once ${P()} approves.`)}else toast("Thanks for being honest. Tomorrow is a new shot.")}
   catch(e){go.disabled=false;go.textContent="Send to "+P();toast("Couldn't save. Check your connection and try again.")}
 }
 function nextAction(){
@@ -532,35 +566,48 @@ function nextAction(){
 }
 function askBanner(){if(S.parent)return "";const d=today();const q=S.entries.filter(e=>st(e)==="ask"&&!(isDailyAct(e.act)&&e.date===d));return q.length?`<h2>${esc(P())} has a question</h2>`+q.map(e=>entryCard(e)).join(""):""}
 function vToday(){
-  const d=today(),y=addDays(d,-1),acts=dailyActs(),w=week(weekOf(d));
-  return `<h2>Today, ${esc(fmtD(d))}</h2><p class="sub">Tap a habit, add a quick note, and it goes to ${esc(P())}.${num(at(d).bonus)>0?` Get every habit approved today for a +${at(d).bonus} perfect-day bonus.`:""}</p>`+(S.parent?"":nextAction())+saveCard()+askBanner()+weekAdjCard()+
-  acts.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];const s=e?st(e):"";
+  const d=today(),y=addDays(d,-1),acts=dailyActs();
+  const rows=acts.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0],s=e?st(e):"";return {a,e,s,open:!e||s==="no"||s==="ask"}});
+  const open=rows.filter(r=>r.open),done=rows.filter(r=>!r.open);
+  const left=open.filter(r=>r.s!=="ask").reduce((n,r)=>n+(r.a.kind==="screen"?num(plan().pts):num(r.a.pts)),0),bon=num(at(d).bonus);
+  const card=({a,e,s})=>{
     if(e&&s==="ask"&&!S.parent)return entryCard(e);
-    const ye=S.entries.some(x=>x.act===a.id&&x.date===y&&st(x)!=="no");
-    const pts=a.kind==="screen"?(e?`+${ptsOf(e)}`:`+${plan().pts}`):`+${a.pts}`,sk=streak(a.id);
+    const pts=a.kind==="screen"?(e?plus(ptsOf(e)):plus(plan().pts)):plus(a.pts),sk=streak(a.id);
     return `<div class="card"><button class="habit ${s}" data-log="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${e&&e.miss&&s!=="no"?"–":s==="ok"?"✓":esc(pts)}</span>
-    <span class="t"><b>${esc(a.name)}</b><small>${e&&e.miss&&s!=="no"?"Missed today. Honest answer logged.":s==="pending"?"Waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused, streak is safe":a.kind==="screen"?`Target ${fmtH(plan().target)}: at or under = +${plan().pts}, within an hour = +1`:"Tap to log with a quick note"}</small></span>${sk?`<span class="streak">${sk} day${sk>1?"s":""}</span>`:""}</button>
-    ${!S.parent&&!ye?`<button class="btn ghost" style="min-height:36px;padding:0 12px;font-size:14px;margin-top:8px" data-log="${esc(a.id)}" data-yday="1">Log yesterday</button>`:""}
-    ${e&&(e.note||rev(e)?.comment)?`<details class="log"><summary>See log</summary>${e.note?`<p>${esc(e.note)}</p>`:""}${e.hours!=null&&e.hours!==""?`<p>${esc(e.hours)} hrs</p>`:""}${rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</details>`:""}
-    ${WHY[a.id]?`<details><summary>Why it works</summary><p>${esc(WHY[a.id].t)}</p>${srcL(WHY[a.id])}</details>`:""}</div>`}).join("")+
-  choreCards()+screenCard()+factCard()+`<p class="sub" style="margin-top:14px">Never miss twice: one off day keeps your streak, two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>`;
+    <span class="t"><b>${esc(a.name)}</b><small>${e&&e.miss&&s!=="no"?"Missed today. Honest answer logged.":s==="pending"?"Waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused, streak is safe":a.kind==="screen"?`Target ${fmtH(plan().target)}: at or under = ${plus(plan().pts)}, within an hour = ${plus(1)}`:"Tap to log with a quick note"}</small></span>${sk?`<span class="streak">${sk} day${sk>1?"s":""}</span>`:""}</button>
+    ${e&&(e.note||rev(e)?.comment)?`<details class="log"><summary>See log</summary>${e.note?`<p>${esc(e.note)}</p>`:""}${e.hours!=null&&e.hours!==""?`<p>${esc(e.hours)} hrs</p>`:""}${rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</details>`:""}</div>`};
+  const fold=(k,sum,body,force)=>`<details class="fold" data-fold="${k}" ${force||S.fold[k]?"open":""}><summary>${sum}</summary>${body}</details>`;
+  const yOpen=S.parent?[]:acts.filter(a=>!S.entries.some(x=>x.act===a.id&&x.date===y&&st(x)!=="no"));
+  const whys=acts.filter(a=>WHY[a.id]);
+  const head=open.length?`<h2>Today's ${open.length}</h2><p class="sub">${esc(fmtD(d))} · ${S.parent?`${esc(K())} has ${open.length} left today.`:left>0?`Finish ${open.length===1?"this one":"these"} to earn ${esc(dol(left))} today.`:"Finish what's left."}${bon>0&&!S.parent?` Get every habit approved and a ${esc(dol(bon))} perfect-day bonus is yours.`:""}</p>`
+    :`<h2>${S.parent?"All logged for today":"All done. Today is a win."}</h2><p class="sub">${esc(fmtD(d))}${acts.length?` · Every habit is logged.${S.parent?"":` ${esc(P())} will take it from here.`}`:""}</p>`+(S.parent?"":nextAction());
+  return head+askBanner()+
+  open.map((r,i)=>(i===0&&!S.parent&&r.s!=="ask"?`<div class="nextlab">Next up</div>`:"")+card(r)).join("")+
+  (done.length?fold("done",S.parent?`${done.length} logged today`:`${done.length} done. Nice work.`,done.map(card).join("")):"")+
+  (yOpen.length?fold("yday","Forgot to log yesterday?",`<p class="sub" style="margin:0 0 4px">Tap the one you did yesterday.</p><div class="ybtn">${yOpen.map(a=>`<button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:15px" data-log="${esc(a.id)}" data-yday="1">${esc(a.name)}</button>`).join("")}</div>`):"")+
+  choreCards()+saveCard()+weekAdjCard()+screenCard()+
+  (whys.length?fold("why","Why these habits work",whys.map(a=>`<p><b>${esc(a.name)}</b><br>${esc(WHY[a.id].t)}</p>${srcL(WHY[a.id])}`).join("")):"")+
+  `<p class="sub" style="margin-top:14px">Never miss twice: one off day keeps your streak, two in a row resets it. Sick or traveling? ${esc(P())} can excuse the day.</p>`;
 }
 function choreCards(){
   const cs=chores(),d=today();if(!cs.length)return "";
-  return `<h2>Bonus jobs 📸</h2><p class="sub">Extra points, any day you want them. Do the job, take a picture that shows it done, and send it. No picture, no points.</p>`+
-  cs.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];const s=e?st(e):"";
+  const rows=cs.map(a=>{const e=S.entries.filter(x=>x.act===a.id&&x.date===d).sort((x,z)=>(st(x)==="no")-(st(z)==="no"))[0];return {a,e,s:e?st(e):""}});
+  const left=rows.filter(r=>!r.e||r.s==="no"||r.s==="ask").length,need=!S.parent&&rows.some(r=>r.s==="ask"||r.s==="no");
+  const sum=`<span><b>${cashOn()?"Extra money today":"Extra points today"}</b> · ${left?`${left} job${left>1?"s":""}`:`all ${rows.length} sent`} · photo needed</span>`;
+  return `<details class="fold" data-fold="jobs" ${need||S.fold.jobs?"open":""}><summary>${sum}</summary><p class="sub" style="margin:0">Any day you want them. Do the job, take a picture that shows it done, and send it. No picture, no ${cashOn()?"money":"points"}.</p>`+
+  rows.map(({a,e,s})=>{
     if(e&&s==="ask"&&!S.parent)return entryCard(e);
-    return `<div class="card"><button class="habit ${s}" data-chore="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${s==="ok"?"✓":"+"+esc(a.pts)}</span>
+    return `<div class="card"><button class="habit ${s}" data-chore="${esc(a.id)}" ${e&&s!=="no"?"disabled":""}><span class="dot">${s==="ok"?"✓":esc(plus(a.pts))}</span>
     <span class="t"><b>${esc(a.name)}</b><small>${s==="pending"?"Photo sent, waiting for approval":s==="ok"?"Approved":s==="no"?"Sent back, tap to try again":s==="ex"?"Excused":"Tap, take a photo, send it"}</small></span></button>
-    ${e&&rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</div>`}).join("");
+    ${e&&rev(e)?.comment?`<div class="dad">${esc(rev(e).comment)}</div>`:""}</div>`}).join("")+`</details>`;
 }
 function openChore(id){
   const a=act(id);if(!a)return;
   openSheet(`<div class="row"><h3 class="grow" style="font-size:24px">${esc(a.name)}</h3>${closeBtn}</div>
-  <div class="card steps"><b>How to get your +${esc(a.pts)}</b><ol><li>Do the whole job.</li><li>Take a picture that clearly shows it's done.</li><li>Tap Send. ${esc(P())} will look at the photo and approve it.</li></ol></div>
+  <div class="card steps"><b>How to earn your ${esc(dol(a.pts))}</b><ol><li>Do the whole job.</li><li>Take a picture that clearly shows it's done.</li><li>Tap Send. ${esc(P())} will look at the photo and approve it.</li></ol></div>
   <label for="cP">Your photo (required)</label><input id="cP" type="file" accept="image/*" capture="environment"><img id="cPrev" class="photo" alt="Your photo" hidden>
   <label for="cNote">Note (optional)</label><textarea id="cNote" style="min-height:60px" maxlength="300" placeholder="Anything ${esc(P())} should know?"></textarea>
-  <div class="row" style="margin-top:16px"><button class="btn grow" id="cGo" data-act="${esc(a.id)}">Send photo to ${esc(P())} (+${esc(a.pts)})</button></div>`,a.name);
+  <div class="row" style="margin-top:16px"><button class="btn grow" id="cGo" data-act="${esc(a.id)}">Send photo to ${esc(P())} (${esc(plus(a.pts))})</button></div>`,a.name);
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{try{let out="";for(const [mx,q] of [[1000,.7],[800,.6],[600,.5]]){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<500000)break}
@@ -580,7 +627,7 @@ async function submitChore(id){
   let img;try{img=await shrink(f)}catch(e){back();toast("Couldn't read that photo. Try taking it again.");return}
   try{await S.db.collection("photos").doc(docId).set({img,date,ts:Date.now(),by:S.me||""});PH[docId]=img;
     await save(docId,{act:id,date,note:($("#cNote")?.value||"").trim().slice(0,300),ph:true,ts:Date.now(),by:S.me||"",pts:clamp(num(a.pts),0,100)});
-    close();confetti();toast(`Sent! +${a.pts} once ${P()} approves.`)}
+    close();confetti();toast(`Sent! ${plus(a.pts)} once ${P()} approves.`)}
   catch(err){back();toast("Photo didn't send. Check your connection and try again.")}
 }
 function screenCard(){
@@ -600,7 +647,7 @@ function vLearn(){
   <div class="chipsel" role="group" aria-label="Filter">${["all",...mods].map(m=>`<button data-lf="${m}" class="${f===m?"on":""}" aria-pressed="${f===m}">${m==="all"?"All":MODS[m]}</button>`).join("")}</div>`+
   shown.map(l=>{const e=lessonEntry(l.id),s=e?st(e):"",off=!libOn(l),isSkill=l.m==="skills";
     const pts=isSkill?num(cfg().skillPts,5):num(act("lesson")?.pts,10);
-    const lab=off?"Off in Settings":s==="ok"?(isSkill?"Shown ✓":"Done"):s==="pending"?"Waiting":s==="ask"?"Question for you":s==="no"?"Try again":`+${pts}`;
+    const lab=off?"Off in Settings":s==="ok"?(isSkill?"Shown ✓":"Done"):s==="pending"?"Waiting":s==="ask"?"Question for you":s==="no"?"Try again":plus(pts);
     return `<div class="card" style="${off?"opacity:.55":""}"><button class="les" data-les="${esc(l.id)}"><span class="em" aria-hidden="true">${esc(l.e)}</span><span class="grow"><small>${esc(MODS[l.m])}${l.age?` · ages ${esc(l.age)}`:""}</small><b>${esc(l.t)}</b><p>${esc(isSkill?l.why:l.big)}</p></span><span class="tag ${s||"pending"}">${esc(lab)}</span></button>${S.parent&&!off?(released().includes(l.id)?`<div class="row" style="margin-top:8px"><span class="tag ok">Released to ${esc(K())}</span><button class="btn ghost" style="min-height:36px;padding:0 12px;font-size:14px" data-rel="${esc(l.id)}">Hide</button></div>`:`<div class="row" style="margin-top:8px"><button class="btn" style="min-height:36px;padding:0 14px;font-size:14px" data-rel="${esc(l.id)}">Release to ${esc(K())}</button></div>`):""}</div>`}).join("")+(!S.parent&&!shown.length?`<p class="empty">Nothing here yet. ${esc(P())} will release lessons for you.</p>`:"");
 }
 function openSheet(html,title){S.opener=document.activeElement;$("#sbox").innerHTML=html;$("#sheet").setAttribute("aria-label",title||"Details");$("#sheet").classList.add("open");$("#sbox").scrollTop=0;setTimeout(()=>{const f=$("#sbox textarea, #sbox input, #sbox [data-close]");f&&f.focus()},50)}
@@ -666,7 +713,7 @@ function openLesson(id){
   const k=SKILLS.find(x=>x.id===id);if(k)return openSkill(k);
   const l=LIB.find(x=>x.id===id);if(!l)return;const e=lessonEntry(id),s=e?st(e):"",faith=cfg().faith!==false&&l.bp,pts=num(act("lesson")?.pts,10);
   openSheet(`<div class="row"><h3 class="grow" style="font-size:24px">${esc(l.e)} ${esc(l.t)}</h3>${closeBtn}</div><i class="lesmark" hidden></i>
-  <div class="lbody"><p class="sub">${esc(MODS[l.m])} · ${esc(l.tp)}</p>${l.hook?`<div class="hook"><p class="hk1">${esc(l.hook.h)}</p><p>${esc(l.hook.p)}</p><b class="hk2">What you get out of this</b><ul>${l.hook.g.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p class="hk3">⏱ ${esc(l.hook.time||"About 10 minutes")} · worth <b>+${pts} points</b>${at(today()).cap>0?` (${money(pts)})`:""}</p></div>`:""}${l.recap&&Array.isArray(l.recap.p)?`<div class="recap"><b>${esc(l.recap.h)}</b>${l.recap.p.map(x=>`<p>${esc(x)}</p>`).join("")}</div>`:""}${l.idea?ideaBox(l):`<p class="big">${esc(l.big)}</p>`}${l.movie?movieCards(l):""}
+  <div class="lbody"><p class="sub">${esc(MODS[l.m])} · ${esc(l.tp)}</p>${l.hook?`<div class="hook"><p class="hk1">${esc(l.hook.h)}</p><p>${esc(l.hook.p)}</p><b class="hk2">What you get out of this</b><ul>${l.hook.g.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p class="hk3">⏱ ${esc(l.hook.time||"About 10 minutes")} · worth <b>${cashOn()?money(pts):`+${pts} points`}</b></p></div>`:""}${l.recap&&Array.isArray(l.recap.p)?`<div class="recap"><b>${esc(l.recap.h)}</b>${l.recap.p.map(x=>`<p>${esc(x)}</p>`).join("")}</div>`:""}${l.idea?ideaBox(l):`<p class="big">${esc(l.big)}</p>`}${l.movie?movieCards(l):""}
   ${l.what?`<h4>What is it?</h4><p>${esc(l.what)}</p>`:""}${Array.isArray(l.parts)?`<div class="parts">${l.parts.map(x=>`<div><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join("")}</div>`:""}${Array.isArray(l.short)?`<h4>Why this matters</h4><div class="pc"><div class="pro"><b>Right away</b><ul>${l.short.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="pro"><b>In the long run</b><ul>${l.long.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="oth"><b>How it helps others</b><ul>${(l.others||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="con"><b>${esc(l.conT||"Without it")}</b><ul>${(l.con||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`:""}${l.open?`<h4>Start here</h4><p>${esc(l.open)}</p>`:""}${l.story?`<h4>The story</h4>${secular(l,"story").split(/\n\n+/).map(x=>`<p>${esc(x)}</p>`).join("")}`:""}${l.video&&/^[\w-]{11}$/.test(l.video.id)?`<h4>${esc(l.video.t||"Watch")}</h4>${l.video.p?`<p>${esc(l.video.p)}</p>`:""}${l.video.pre?`<div class="vpre"><b>${esc(l.video.pre.h)}</b>${(l.video.pre.p||[]).map(x=>`<p>${esc(x)}</p>`).join("")}${l.video.pre.what?`<p class="vwhat"><b>What the doctor is explaining:</b> ${esc(l.video.pre.what)}</p>`:""}</div>`:""}<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${l.video.id}?rel=0&playsinline=1" title="${esc(l.video.t||"Video")}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="src">${l.video.by?`Video: ${esc(l.video.by)}. `:""}Not playing? <a href="https://www.youtube.com/watch?v=${l.video.id}" target="_blank" rel="noopener">Open it on YouTube</a>. If it still will not play, tap "Could not play it" below and keep going.</p>${l.video.ask&&!S.parent?`<div class="vask"><b>Be honest: how many times did you start it over?</b><div class="vrow">${["0","1","2","3+"].map(n=>`<button type="button" class="vr${vrGet(l.id)===n?" on":""}" data-vr="${n}" data-vl="${esc(l.id)}">${n}</button>`).join("")}</div><div class="vrow"><button type="button" class="vr${vrGet(l.id)==="x"?" on":""}" data-vr="x" data-vl="${esc(l.id)}">Could not play it</button></div><p class="sub">No wrong answer here. Every restart is a rep for your focus.</p></div>`:l.video.ask?`<p class="sub">After the video, ${esc(K())} taps how many times they started it over. The number shows up with the written answers.</p>`:""}`:""}${l.res?`<h4>What the research says</h4>${secular(l,"res").split(/\n\n+/).map(x=>`<p>${esc(x)}</p>`).join("")}<p class="src">Sources: ${esc((l.src||[]).join("; "))}</p>`:""}
   ${S.parent||(e&&s!=="no")?`<h4>Talk it over</h4><ol>${l.q.map(q=>`<li><span class="qk">${esc(q[0])}</span>${esc(q[1])}</li>`).join("")}</ol>`:""}
   ${l.ch?`<h4>${esc(l.chT||"This week's challenge")}</h4><p>${esc(l.ch)}</p>`:""}
@@ -686,7 +733,7 @@ function vWins(){
   const wins=cfg().activities.filter(a=>(a.kind==="lesson"||a.kind==="title")&&!(a.faith&&cfg().faith===false));
   const mine=S.entries.filter(e=>{const a=act(e.act);return a&&(a.kind==="lesson"||a.kind==="title")&&!e.lesson}).slice(0,20);
   return `<h2>Bigger wins</h2><p class="sub">Movies, songs and more. Write a few honest sentences about it.</p>`+
-  wins.map(a=>`<div class="card"><button class="habit" data-log="${esc(a.id)}"><span class="dot">+${esc(a.pts)}</span><span class="t"><b>${esc(a.name)}</b><small>${esc(a.prompt.split(/[.?]/)[0])}…</small></span></button></div>`).join("")+
+  wins.map(a=>`<div class="card"><button class="habit" data-log="${esc(a.id)}"><span class="dot">${esc(plus(a.pts))}</span><span class="t"><b>${esc(a.name)}</b><small>${esc(a.prompt.split(/[.?]/)[0])}…</small></span></button></div>`).join("")+
   `<h2>Recent wins</h2>`+(mine.length?mine.map(e=>entryCard(e)).join(""):`<p class="empty">No wins logged yet.</p>`);
 }
 function weeklyReview(){
@@ -728,7 +775,7 @@ function vProgress(){
   const cheer=w.pdays>=3?"You're on fire this week.":best>=7?`${best} days in a row. That's a real habit forming.`:best>=3?"A streak is building. Keep it alive today.":ok.length?"Every approved habit moves the bar. Keep stacking.":"Log one habit today to get on the board.";
   return `<div class="lvl"><div class="lvE">${EM[L.n-1]||"⭐"}</div><div class="grow"><div class="lvN">Level ${L.n} · ${esc(L.name)}</div>
     <div class="lvB"><i style="width:${Math.max(3,Math.min(100,L.pct))}%"></i></div>
-    <div class="lvS">${L.next?`<b>${L.next-L.xp} XP</b> to ${EM[L.n]||""} ${esc(nxName)}`:"Top level reached. Legend status."}</div></div></div>
+    <div class="lvS">${L.next?`<b>${L.next-L.xp} XP</b> to ${EM[L.n]||""} ${esc(nxName)}`:"Top level reached. Legend status."}</div><div class="lvS" style="opacity:.75">XP builds your level. It isn't money, and it never goes down.</div></div></div>
   ${S.parent?"":`<p class="cheer">${esc(cheer)}</p>`}
   <h2>This week</h2><div class="card"><div class="wk7">${days.map(ring).join("")}</div>
     <p class="sub" style="margin:10px 0 0;text-align:center">Each ring fills as habits get approved. ⭐ = perfect day.</p>
@@ -744,10 +791,10 @@ function vProgress(){
 }
 function vRewards(){
   const w=week(weekOf(today())),myIdeas=S.entries.filter(e=>e.act==="idea").slice(0,5);
-  return `<h2>Spend your points</h2><div class="card"><b class="num" style="font-size:28px">${money(w.avail)}</b> <span class="sub">${w.paid?"This week is already paid out. New points start Monday.":w.cap>0?"available this week. Whatever you don't spend gets paid out at the end of the week.":"available to spend on rewards this week."}</span>${w.spentPend?`<div class="sub">${money(w.spentPend)} on hold for requests waiting on ${esc(P())}.</div>`:""}</div>`+
-  cfg().rewards.map(r=>{const c=clamp(num(r.cost),0,10000);return `<div class="card row"><div class="grow"><b>${esc(r.name)}</b><div class="sub">${esc(c)} points</div></div>${S.parent?"":`<button class="btn" data-redeem="${esc(r.id)}" ${w.avail<c||!ready()?"disabled":""}>Redeem</button>`}</div>`}).join("")+
+  return `<h2>${cashOn()?"Spend it or keep it":"Spend your points"}</h2><div class="card"><b class="num" style="font-size:28px">${money(w.avail)}</b> <span class="sub">${w.paid?"This week is already paid out. New points start Monday.":w.cap>0?"available this week. Whatever you don't spend is paid to you at the end of the week.":"available to spend on rewards this week."}</span>${w.spentPend?`<div class="sub">${money(w.spentPend)} on hold for requests waiting on ${esc(P())}.</div>`:""}</div>`+
+  cfg().rewards.map(r=>{const c=clamp(num(r.cost),0,10000);return `<div class="card row"><div class="grow"><b>${esc(r.name)}</b><div class="sub">${esc(ptsW(c))}</div></div>${S.parent?"":`<button class="btn" data-redeem="${esc(r.id)}" ${w.avail<c||!ready()?"disabled":""}>Get it</button>`}</div>`}).join("")+
   (S.parent?"":`<h2>Suggest a reward</h2><div class="card"><label for="iT">Something you'd work for</label><input id="iT" maxlength="80" placeholder="e.g. Friend sleepover"><div class="row" style="margin-top:8px"><button class="btn ghost" id="iGo">Send idea to ${esc(P())}</button></div>${myIdeas.map(e=>`<div class="sub" style="margin-top:6px">${esc(e.title)} · ${rev(e)?(rev(e).status==="ok"?"added to the shop":"not now"):"waiting"}</div>`).join("")}</div>`)+
-  `<h2>Reward history</h2>`+(S.reds.length?S.reds.slice(0,30).map(r=>{const s=st(r);return `<div class="card row"><div class="grow"><b>${esc(r.name)}</b><div class="sub">${esc(fmtD(r.date))} · ${esc(costOf(r))} pts</div>${rev(r)?.comment?`<div class="dad">${esc(rev(r).comment)}</div>`:""}</div><span class="tag ${s}">${{pending:"Waiting",ok:"Approved",no:"Declined"}[s]||s}</span></div>`}).join(""):`<p class="empty">No rewards redeemed yet.</p>`);
+  `<h2>Reward history</h2>`+(S.reds.length?S.reds.slice(0,30).map(r=>{const s=st(r);return `<div class="card row"><div class="grow"><b>${esc(r.name)}</b><div class="sub">${esc(fmtD(r.date))} · ${esc(ptsW(costOf(r)))}</div>${rev(r)?.comment?`<div class="dad">${esc(rev(r).comment)}</div>`:""}</div><span class="tag ${s}">${{pending:"Waiting",ok:"Approved",no:"Declined"}[s]||s}</span></div>`}).join(""):`<p class="empty">No rewards yet.</p>`);
 }
 const quick=()=>S.entries.filter(e=>st(e)==="pending"&&!rev(e)&&isDailyAct(e.act));
 function vParent(){
@@ -756,7 +803,7 @@ function vParent(){
   const wk=weekOf(today()),weeks=[...Array(8)].map((_,i)=>addDays(wk,-7*i));
   return (ready()?"":`<div class="banner">Still loading everything. Money buttons turn on when it's done.</div>`)+screenCardIfReady()+
   `<h2>Waiting for you (${pe.length+pr.length+meta.length})</h2>${quick().length>1?`<button class="btn ghost" id="okAll" ${ready()?"":"disabled"}>Approve ${quick().length} daily habits</button><div class="sub">Lessons, wins and answered questions stay for you to read.</div>`:""}`+
-  (pe.length||pr.length||meta.length?pr.map(r=>{const w=week(weekOf(r.date)),c=clamp(num(r.cost),0,10000),ok=!w.paid&&Math.max(0,w.capped-w.spent)>=c;return `<div class="card"><div class="row"><b class="grow">Reward: ${esc(r.name)}</b><span class="tag pending">${esc(c)} pts</span></div><div class="sub">${esc(fmtD(r.date))} · ${ok?`${money(Math.max(0,w.capped-w.spent))} available that week`:w.paid?"That week is already paid":`Only ${money(Math.max(0,w.capped-w.spent))} available, not enough`}</div>
+  (pe.length||pr.length||meta.length?pr.map(r=>{const w=week(weekOf(r.date)),c=clamp(num(r.cost),0,10000),ok=!w.paid&&Math.max(0,w.capped-w.spent)>=c;return `<div class="card"><div class="row"><b class="grow">Reward: ${esc(r.name)}</b><span class="tag pending">${esc(ptsW(c))}</span></div><div class="sub">${esc(fmtD(r.date))} · ${ok?`${money(Math.max(0,w.capped-w.spent))} available that week`:w.paid?"That week is already paid":`Only ${money(Math.max(0,w.capped-w.spent))} available, not enough`}</div>
     <div class="row" style="margin-top:10px"><input class="grow" style="flex:1 1 10em" aria-label="Note" placeholder="Note (optional)" id="c_${esc(r.id)}"><button class="btn okb" data-okred="${esc(r.id)}" ${ok&&ready()?"":"disabled"}>Approve</button><button class="btn nob" data-nored="${esc(r.id)}">Decline</button></div></div>`}).join("")+meta.map(e=>entryCard(e,{review:true})).join("")+pe.map(e=>entryCard(e,{review:true})).join(""):`<p class="empty">All caught up.</p>`)+
   (asked.length?`<h2>Waiting on ${esc(K())}'s answer (${asked.length})</h2>`+asked.map(e=>entryCard(e)).join(""):"")+
   adjPanel()+fbParent()+`<h2>Weekly payouts</h2><p class="sub">Pay once the week is over and every reward request is handled. A paid week is closed. Anything approved later shows up as owed.</p>`+
@@ -838,7 +885,8 @@ function vSettings(){
 function render(){
   hero();tabs();
   if(!S.parent&&(S.tab==="parent"||S.tab==="settings"))S.tab="today";
-  const v={how:vHow,today:vToday,learn:vLearn,wins:vWins,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
+  const vLearnAll=()=>vLearn()+vWins()+factCard();
+  const v={how:vHow,today:vToday,learn:vLearnAll,wins:vLearnAll,more:vMore,progress:vProgress,rewards:vRewards,parent:vParent,settings:vSettings}[S.tab]||vToday;
   $("#main").innerHTML=(S.err?`<div class="banner">${esc(S.err)}</div>`:"")+v();checkin();news();
 }
 
@@ -848,7 +896,7 @@ function openLog(id,yday){
   const a=act(id);if(!a)return;const isDaily=a.kind==="daily"||a.kind==="screen";S.day=yday?-1:0;S.logBase=today();
   openSheet(`<div class="row"><h3 class="grow" style="font-size:24px">${esc(a.name)}</h3>${closeBtn}</div>
   ${isDaily?`<label>Which day?</label><div class="row" role="group" aria-label="Day"><button class="btn ghost ${yday?"":"on"}" data-day="0" aria-pressed="${!yday}">Today, ${esc(fmtShort(S.logBase))}</button><button class="btn ghost ${yday?"on":""}" data-day="-1" aria-pressed="${!!yday}">Yesterday, ${esc(fmtShort(addDays(S.logBase,-1)))}</button></div>`:""}
-  ${a.kind==="screen"?`<label for="fH">Fun screen time (hours). Don't count school or homework.</label><input id="fH" type="number" min="0" max="24" step="0.25" inputmode="decimal" placeholder="e.g. 5.5"><div class="sub">Your target is ${fmtH(plan().target)}. At or under = +${plan().pts}, within an hour over = +1. Use your phone's Screen Time report.</div>`:""}
+  ${a.kind==="screen"?`<label for="fH">Fun screen time (hours). Don't count school or homework.</label><input id="fH" type="number" min="0" max="24" step="0.25" inputmode="decimal" placeholder="e.g. 5.5"><div class="sub">Your target is ${fmtH(plan().target)}. At or under = ${plus(plan().pts)}, within an hour over = ${plus(1)}. Use your phone's Screen Time report.</div>`:""}
   ${a.kind==="lesson"?`<label for="fT">Lesson topic</label><select id="fT">${cfg().lessons.map(t=>`<option>${esc(t)}</option>`).join("")}</select>`:""}
   ${a.kind==="title"?`<label for="fN">Title</label><input id="fN" maxlength="120" placeholder="${a.id==="song"?"Song name":a.id==="scripture"?"Book chapter:verse":"Title"}">`:""}
   <label for="fNote">${isDaily?"Quick note":"Your thoughts"}</label><textarea id="fNote" placeholder="${esc(a.prompt)}"></textarea><div class="sub">${isDaily?"A few words is enough.":"A few honest sentences."}</div>
@@ -871,7 +919,7 @@ async function submit(id){
   if(!docId){toast("Already logged for that day.");return}
   const go=$("#fGo");go.disabled=true;go.textContent="Sending…";
   try{const f=$("#fP")?.files?.[0];if(f&&S.assets){try{const up=await S.assets.upload(f);e.photo=up.id}catch(err){toast("Photo didn't upload, sending without it.")}}
-    await save(docId,e);close();confetti();toast(pts?`Sent! +${pts} once ${P()} approves.`:`Sent! Get under ${fmtH(plan().target+1)} to earn points next time.`)}
+    await save(docId,e);close();confetti();toast(pts?`Sent! ${plus(pts)} once ${P()} approves.`:`Sent! Get under ${fmtH(plan().target+1)} to earn points next time.`)}
   catch(err){go.disabled=false;go.textContent="Send to "+P();toast(err?.code==="invalid_argument"||err?.code==="permission_denied"?`You don't have permission to save that. Ask ${P()}.`:"Couldn't save. Try again.")}
 }
 async function submitLesson(id){
@@ -882,7 +930,7 @@ async function submitLesson(id){
   if(l.video&&l.video.ask&&!vrGet(l.id)){toast("Tap how many times you restarted the video.");document.querySelector(".vask")?.scrollIntoView({block:"center"});return}
   if(l.movie&&l.movie.gate&&(!mvReady(l)||!mvGet(l.id).picks||!mvGet(l.id).paused)){toast("Answer the two phone questions about the movie first.");document.querySelector(".mva")?.scrollIntoView({block:"center"});return}
   const go=$("#lGo");go.disabled=true;go.textContent="Sending…";
-  try{await save(docId,e);try{localStorage.removeItem("mv_"+l.id)}catch(er){}try{localStorage.removeItem("qa_"+l.id);localStorage.removeItem("vr_"+l.id);localStorage.removeItem(qzKey(l.id))}catch(er){}close();confetti();toast(`Sent! +${e.pts} once ${P()} approves.`)}catch(err){go.disabled=false;go.textContent="Send";toast("Couldn't save. Try again.")}
+  try{await save(docId,e);try{localStorage.removeItem("mv_"+l.id)}catch(er){}try{localStorage.removeItem("qa_"+l.id);localStorage.removeItem("vr_"+l.id);localStorage.removeItem(qzKey(l.id))}catch(er){}close();confetti();toast(`Sent! ${plus(e.pts)} once ${P()} approves.`)}catch(err){go.disabled=false;go.textContent="Send";toast("Couldn't save. Try again.")}
 }
 async function submitSkill(id){
   const k=SKILLS.find(x=>x.id===id),note=$("#fNote").value.trim();if(!k)return;
@@ -942,9 +990,11 @@ function readSettings(){
 }
 async function saveConfig(c){await S.db.doc("config/main").set(withHist(c,S.saved||DEF))}
 
+S.fold={};document.addEventListener("toggle",ev=>{const k=ev.target&&ev.target.dataset&&ev.target.dataset.fold;if(k)S.fold[k]=ev.target.open},true);
 document.addEventListener("click",async ev=>{
   const t=ev.target.closest("button");if(!t){if(ev.target.id==="sheet")close();return}
   const d=t.dataset;
+  if(t.id==="soGo"){document.querySelector("#signout")?.click();return}
   if(d.tab){S.tab=d.tab;if(d.tab==="settings")draft=JSON.parse(JSON.stringify(cfg()));render();scrollTo({top:0});return}
   if(d.lf){S.lf=d.lf;render();return}
   if(d.les)return openLesson(d.les);
@@ -985,8 +1035,8 @@ document.addEventListener("click",async ev=>{
   if(d.ans){const e=S.entries.find(x=>x.id===d.ans),txt=($("#ans_"+CSS.escape(d.ans))?.value||"").trim();if(!e)return;if(words(txt)<2){toast("Write a short answer first.");return}const patch={answer:txt.slice(0,2000),answeredTs:Date.now()},ref=S.db.collection("entries").doc(d.ans);try{if(typeof ref.update==="function"){await ref.update(patch)}else{const {id:_,...rest}=e;await save(d.ans,{...rest,...patch})}toast(`Sent back to ${P()}.`)}catch(err){toast("Couldn't send. Try again.")}return}
   if(d.del){const e=S.entries.find(x=>x.id===d.del);if(!e||!(st(e)==="no"||(st(e)==="pending"&&!rev(e)))||e.answer){toast("This one is with "+P()+" now, so it can't be withdrawn.");return}if(t.dataset.sure){try{await S.db.collection("entries").doc(d.del).delete();toast("Deleted")}catch(er){toast("Couldn't delete.")}}else{t.dataset.sure=1;t.textContent="Tap again to delete"}return}
   if(d.redeem){if(!ready()){toast("Still loading.");return}const r=cfg().rewards.find(x=>x.id===d.redeem);if(!r)return;const c=clamp(num(r.cost),0,10000),w=week(weekOf(today()));
-    if(w.avail<c){toast(w.paid?"This week is already paid out.":"Not enough points yet.");return}
-    if(!t.dataset.sure){t.dataset.sure=1;t.textContent=`Spend ${c}?`;return}
+    if(w.avail<c){toast(w.paid?"This week is already paid out.":cashOn()?"Not enough earned yet.":"Not enough points yet.");return}
+    if(!t.dataset.sure){t.dataset.sure=1;t.textContent=`Spend ${dol(c)}?`;return}
     t.disabled=true;try{await S.db.collection("redemptions").add({rid:r.id,name:String(r.name).slice(0,80),cost:c,date:today(),ts:Date.now(),by:S.me||""});toast(`Requested! ${P()} will approve it.`)}catch(e){t.disabled=false;toast("Couldn't redeem.")}return}
   if(d.undo){if(!ready())return;const e=S.entries.find(x=>x.id===d.undo),r=e&&rev(e);if(!r)return;if(r.status==="ok"&&S.paid[weekOf(dateOf(e))]){toast("That week is paid, so this approval is locked.");return}
     if(!t.dataset.sure){t.dataset.sure=1;t.textContent=r.status==="ask"?"Tap again to cancel the question":"Tap again to move it back to waiting";return}
